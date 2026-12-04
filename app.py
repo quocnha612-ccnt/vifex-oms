@@ -212,6 +212,51 @@ def normalize_image_url(url):
         return f"https://drive.google.com/thumbnail?id={m2.group(1)}&sz=w400"
     return u
 
+@st.cache_data(ttl=300)
+def build_local_image_index():
+    """Quét thư mục images/ và lập chỉ mục ảnh theo Ma_SP (không phân biệt chữ hoa/thường)."""
+    index = {}
+    allowed_exts = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+    base_dir = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
+    candidate_dirs = [
+        os.path.join(base_dir, "images"),
+        "images",
+    ]
+    for folder in candidate_dirs:
+        if os.path.isdir(folder):
+            for fname in os.listdir(folder):
+                stem, ext = os.path.splitext(fname)
+                if ext.lower() in allowed_exts:
+                    key = stem.strip().upper()
+                    if key not in index:
+                        index[key] = os.path.join(folder, fname)
+    return index
+
+@st.cache_data(ttl=300)
+def get_local_product_image_data_uri(ma_sp):
+    """Đọc ảnh sản phẩm trong thư mục images/ theo Ma_SP và trả về data URI base64."""
+    key = safe_str(ma_sp).upper()
+    if not key:
+        return ""
+    img_path = build_local_image_index().get(key)
+    if not img_path or not os.path.exists(img_path):
+        return ""
+    ext = os.path.splitext(img_path)[1].lower()
+    mime_map = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+        ".gif": "image/gif",
+    }
+    mime = mime_map.get(ext, "image/png")
+    try:
+        with open(img_path, "rb") as img_f:
+            b64 = base64.b64encode(img_f.read()).decode()
+        return f"data:{mime};base64,{b64}"
+    except Exception:
+        return ""
+
 def get_logo_base64():
     candidates = ["logo.png", "2.png", os.path.join(os.path.dirname(__file__), "logo.png")]
     for p in candidates:
@@ -1076,8 +1121,11 @@ elif nav == "➕ Lên đơn":
                 cur_price = lookup_gia(ma_sp_cur, ngay_len_don, lich_su_gia_df) if ma_sp_cur else 0.0
                 nhom_cur = safe_str(sp_info.get(col_dm_sp)) if col_dm_sp else ""
                 dvt_cur = safe_str(sp_info.get(col_dvt_sp)) if col_dvt_sp else ""
-                raw_img = safe_str(sp_info.get(col_img_sp)) if col_img_sp else ""
-                img_url = normalize_image_url(raw_img)
+                # Ưu tiên lấy ảnh tự động trong thư mục images/ trên GitHub theo Ma_SP
+                img_url = get_local_product_image_data_uri(ma_sp_cur)
+                if not img_url and col_img_sp:
+                    raw_img = safe_str(sp_info.get(col_img_sp))
+                    img_url = normalize_image_url(raw_img)
 
                 # Gom Ảnh + Thông tin sản phẩm bằng Flexbox gọn sát nhau
                 if img_url:
