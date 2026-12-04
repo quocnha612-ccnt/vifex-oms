@@ -9,7 +9,7 @@ import pandas as pd
 import requests
 import streamlit as st
 from google.oauth2.service_account import Credentials
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 def get_page_icon():
     candidates = [
@@ -256,6 +256,29 @@ def get_local_product_image_data_uri(ma_sp):
         return f"data:{mime};base64,{b64}"
     except Exception:
         return ""
+
+def get_local_product_pil_image(ma_sp, size=(44, 44), radius=6):
+    """Đọc ảnh sản phẩm trong thư mục images/ theo Ma_SP để chèn vào phiếu xuất (bo góc gọn đẹp)."""
+    key = safe_str(ma_sp).upper()
+    if not key:
+        return None
+    img_path = build_local_image_index().get(key)
+    if not img_path or not os.path.exists(img_path):
+        return None
+    try:
+        resample = getattr(Image, "Resampling", Image).LANCZOS
+        im = Image.open(img_path).convert("RGBA")
+        im = ImageOps.fit(im, size, method=resample)
+        if radius > 0:
+            mask = Image.new("L", size, 0)
+            md = ImageDraw.Draw(mask)
+            md.rounded_rectangle([0, 0, size[0] - 1, size[1] - 1], radius=radius, fill=255)
+            out = Image.new("RGBA", size, (255, 255, 255, 0))
+            out.paste(im, (0, 0), mask)
+            return out
+        return im
+    except Exception:
+        return None
 
 def get_logo_base64():
     candidates = ["logo.png", "2.png", os.path.join(os.path.dirname(__file__), "logo.png")]
@@ -661,11 +684,13 @@ def draw_wrapped_text(d, pos, text, font, fill, max_width, line_spacing=6):
         y += (d.textbbox((0, 0), l, font=font)[3] - d.textbbox((0, 0), l, font=font)[1]) + line_spacing
     return y
 
-def generate_order_slip(ma_don, order_row, items_df, kh_dict):
-    W, row_h = 860, 34
+def generate_order_slip(ma_don, order_row, items_df, kh_dict, include_images=True):
+    W = 930 if include_images else 860
+    row_h = 54 if include_images else 34
+    thumb_sz = 44
     f_title, f_h, f_n = get_font(26), get_font(16), get_font(14)
-    # Tăng chiều cao dự phòng để sản phẩm nhiều dòng không bị tràn khung
-    H = 650 + 60 * (len(items_df) + 2) + 300
+    # Tăng chiều cao dự phòng để sản phẩm nhiều dòng / có ảnh không bị tràn khung
+    H = 650 + (75 if include_images else 60) * (len(items_df) + 2) + 300
     img = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, W, 80], fill=GREEN)
@@ -673,6 +698,7 @@ def generate_order_slip(ma_don, order_row, items_df, kh_dict):
     d.text((24, 50), "PHIẾU XUẤT ĐƠN HÀNG (không phải hóa đơn VAT)", font=get_font(14), fill="white")
 
     y = 100
+    max_info_w = W - 48
     ten_cty = safe_str(kh_dict.get("Ten_cong_ty_GPKD")) or safe_str(kh_dict.get("Ten_NPP"))
     ten_npp = safe_str(kh_dict.get("Ten_NPP"))
     dia_chi = safe_str(kh_dict.get("Dia_chi_giao_phu")) or safe_str(kh_dict.get("Dia_chi_GPKD"))
@@ -685,34 +711,53 @@ def generate_order_slip(ma_don, order_row, items_df, kh_dict):
         draw_bold(d, (W - 24 - tw, y + 1), f"MST: {mst}", f_n, "black")
     y += 26
     d.text((24, y), f"Ngày lên đơn: {order_row.get('Ngay_len_don')}", font=f_n, fill="black"); y += 24
-    if ten_cty: y = draw_wrapped_text(d, (24, y), f"Khách hàng: {ten_cty}", f_n, "black", 810)
-    if ten_npp: y = draw_wrapped_text(d, (24, y), f"NHÀ PHÂN PHỐI : {ten_npp}", f_n, "black", 810)
-    if dia_chi: y = draw_wrapped_text(d, (24, y), f"Địa chỉ giao: {dia_chi}", f_n, "black", 810)
+    if ten_cty: y = draw_wrapped_text(d, (24, y), f"Khách hàng: {ten_cty}", f_n, "black", max_info_w)
+    if ten_npp: y = draw_wrapped_text(d, (24, y), f"NHÀ PHÂN PHỐI : {ten_npp}", f_n, "black", max_info_w)
+    if dia_chi: y = draw_wrapped_text(d, (24, y), f"Địa chỉ giao: {dia_chi}", f_n, "black", max_info_w)
     if sdt: d.text((24, y), f"SĐT người nhận: {sdt}", font=f_n, fill="black"); y += 24
     y += 8; d.line([24, y, W - 24, y], fill="#ddd", width=1); y += 10
 
-    cols_x = [24, 275, 370, 440, 520, 640, 750]
+    if include_images:
+        draw_bold(d, (24, y), "Ảnh", f_n, GREEN)
+        cols_x = [80, 340, 435, 500, 570, 690, 800]
+        sp_max_w = 250
+    else:
+        cols_x = [24, 275, 370, 440, 520, 640, 750]
+        sp_max_w = 245
+
     for x, h in zip(cols_x, ["Sản phẩm", "Đơn giá", "SL đặt", "Tặng", "Tổng tiền", "Chiết khấu", "Thành tiền"]):
         draw_bold(d, (x, y), h, f_n, GREEN)
-    y += row_h; d.line([24, y - 6, W - 24, y - 6], fill="#ddd", width=1)
+    y += 32; d.line([24, y - 6, W - 24, y - 6], fill="#ddd", width=1)
 
     total = 0
-    for _, r in items_df.iterrows():
+    for idx_r, (_, r) in enumerate(items_df.iterrows()):
         thanh_tien = float(r["Thanh_tien"])
         total += thanh_tien
-        
+
+        if include_images:
+            ma_sp_r = safe_str(r.get("Ma_SP"))
+            thumb_im = get_local_product_pil_image(ma_sp_r, size=(thumb_sz, thumb_sz), radius=6)
+            if thumb_im is not None:
+                img.paste(thumb_im, (24, y), thumb_im)
+                d.rounded_rectangle([24, y, 24 + thumb_sz - 1, y + thumb_sz - 1], radius=6, outline="#E5E7EB", width=1)
+            else:
+                d.rounded_rectangle([24, y, 24 + thumb_sz - 1, y + thumb_sz - 1], radius=6, fill="#F9FAFB", outline="#E5E7EB", width=1)
+
         # Tự động xuống dòng hiển thị trọn vẹn 100% tên sản phẩm, không bao giờ bị cắt
         sp_name = safe_str(r.get("Ten_SP"))
-        sp_end_y = draw_wrapped_text(d, (cols_x[0], y), sp_name, f_n, "black", max_width=245, line_spacing=4)
-        row_actual_h = max(row_h, (sp_end_y - y) + 6)
-        
-        d.text((cols_x[1], y), money(r["Don_gia_ap_dung"]), font=f_n, fill="black")
-        d.text((cols_x[2], y), str(int(r["SL_dat"])), font=f_n, fill="black")
-        d.text((cols_x[3], y), str(int(r["Tang"])), font=f_n, fill="black")
-        d.text((cols_x[4], y), money(float(r["SL_dat"]) * float(r["Don_gia_ap_dung"])), font=f_n, fill="black")
-        d.text((cols_x[5], y), money(r["Chiet_khau"]), font=f_n, fill="black")
-        d.text((cols_x[6], y), money(thanh_tien), font=f_n, fill="black")
+        text_y = y + 4 if include_images else y
+        sp_end_y = draw_wrapped_text(d, (cols_x[0], text_y), sp_name, f_n, "black", max_width=sp_max_w, line_spacing=4)
+        row_actual_h = max(row_h, (sp_end_y - y) + 10)
+
+        d.text((cols_x[1], text_y), money(r["Don_gia_ap_dung"]), font=f_n, fill="black")
+        d.text((cols_x[2], text_y), str(int(r["SL_dat"])), font=f_n, fill="black")
+        d.text((cols_x[3], text_y), str(int(r["Tang"])), font=f_n, fill="black")
+        d.text((cols_x[4], text_y), money(float(r["SL_dat"]) * float(r["Don_gia_ap_dung"])), font=f_n, fill="black")
+        d.text((cols_x[5], text_y), money(r["Chiet_khau"]), font=f_n, fill="black")
+        d.text((cols_x[6], text_y), money(thanh_tien), font=f_n, fill="black")
         y += row_actual_h
+        if include_images and idx_r < len(items_df) - 1:
+            d.line([24, y - 5, W - 24, y - 5], fill="#F1F5F9", width=1)
 
     d.line([24, y, W - 24, y], fill="#ddd", width=1); y += 14
     draw_bold(d, (cols_x[5], y), "TỔNG CỘNG:", f_h, RED)
@@ -720,7 +765,7 @@ def generate_order_slip(ma_don, order_row, items_df, kh_dict):
     y += 32
     d.text((24, y), f"Hình thức thanh toán: {order_row.get('Hinh_thuc_thanh_toan', '')}", font=f_n, fill="black"); y += 22
     if safe_str(order_row.get("Ghi_chu_thanh_toan")):
-        y = draw_wrapped_text(d, (24, y), f"Ghi chú: {order_row['Ghi_chu_thanh_toan']}", f_n, "black", 810)
+        y = draw_wrapped_text(d, (24, y), f"Ghi chú: {order_row['Ghi_chu_thanh_toan']}", f_n, "black", max_info_w)
 
     y += 10; d.line([24, y, W - 24, y], fill="#eee", width=1); y += 14
     qr = get_qr_bank_image()
@@ -860,7 +905,8 @@ def render_order_detail_inline(ma_don):
             else: st.button("☁️ Chưa có File VAT", disabled=True, use_container_width=True)
 
         if st.session_state.get(f"show_preview_{ma_don}", False):
-            png = generate_order_slip(ma_don, order_row, items, kh_dict)
+            inc_img = st.toggle("🖼️ Kèm ảnh SP trên phiếu xuất", value=True, key=f"slip_img_{ma_don}")
+            png = generate_order_slip(ma_don, order_row, items, kh_dict, include_images=inc_img)
             st.image(png, use_container_width=True)
             st.download_button("📥 Tải ảnh phiếu xuất (PNG)", data=png, file_name=f"{ma_don}_phieu_xuat.png", mime="image/png", key=f"dl_{ma_don}", use_container_width=True)
 
