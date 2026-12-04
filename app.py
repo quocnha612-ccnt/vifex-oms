@@ -1033,29 +1033,43 @@ elif nav == "➕ Lên đơn":
             unsafe_allow_html=True
         )
 
-        # Tiêu đề danh sách sản phẩm + Nút Thêm / Bớt nằm gọn trên cùng 1 hàng
-        ch_sp, ch_add, ch_rem = st.columns([2.2, 0.9, 0.9])
-        ch_sp.markdown("<div style='font-size:13.5px;font-weight:700;color:#15503F;padding-top:8px;'>📦 DANH SÁCH SẢN PHẨM</div>", unsafe_allow_html=True)
-        if ch_add.button("➕ Thêm SP", key="badd", use_container_width=True):
-            st.session_state.order_items_count += 1; st.rerun()
-        if ch_rem.button("➖ Bớt SP", key="brem", disabled=(st.session_state.order_items_count <= 1), use_container_width=True):
-            st.session_state.order_items_count -= 1; st.rerun()
-
         col_tt_sp = next((c for c in san_pham_df.columns if "trang_thai" in str(c).lower() or "trạng thái" in str(c).lower()), None)
         if col_tt_sp:
             active_sp = san_pham_df[~san_pham_df[col_tt_sp].astype(str).str.strip().str.lower().str.contains("ngừng|ngung|dừng|dung|khoá|khóa", na=False)]
-            ten_sp_list = active_sp["Ten_SP"].dropna().tolist() or san_pham_df["Ten_SP"].dropna().tolist()
+            if active_sp.empty:
+                active_sp = san_pham_df
         else:
-            ten_sp_list = san_pham_df["Ten_SP"].dropna().tolist()
+            active_sp = san_pham_df
 
         col_img_sp = next((c for c in san_pham_df.columns if any(k in str(c).lower() for k in ["hinh_anh", "hình ảnh", "anh", "ảnh", "image", "img"])), None)
         col_dm_sp = next((c for c in san_pham_df.columns if "nhom" in str(c).lower() or "danh_muc" in str(c).lower()), None)
         col_dvt_sp = next((c for c in san_pham_df.columns if "don_vi" in str(c).lower() or "đơn vị" in str(c).lower() or "dvt" in str(c).lower()), None)
 
+        dm_options = sorted([str(x).strip() for x in active_sp[col_dm_sp].dropna().unique() if str(x).strip()]) if col_dm_sp else []
+
+        # Tiêu đề danh sách sản phẩm + Bộ lọc Danh mục + Nút Thêm / Bớt nằm gọn trên cùng 1 hàng
+        ch_sp, ch_cat, ch_add, ch_rem = st.columns([1.4, 1.3, 0.75, 0.75])
+        ch_sp.markdown("<div style='font-size:13.5px;font-weight:700;color:#15503F;padding-top:8px;'>📦 DANH SÁCH SẢN PHẨM</div>", unsafe_allow_html=True)
+        sel_order_dm = ch_cat.selectbox("Lọc Danh mục", ["Lọc Danh mục"] + dm_options, key=f"f_order_dm_{v}", label_visibility="collapsed")
+        if ch_add.button("➕ Thêm SP", key="badd", use_container_width=True):
+            st.session_state.order_items_count += 1; st.rerun()
+        if ch_rem.button("➖ Bớt SP", key="brem", disabled=(st.session_state.order_items_count <= 1), use_container_width=True):
+            st.session_state.order_items_count -= 1; st.rerun()
+
+        all_active_ten_sp_list = active_sp["Ten_SP"].dropna().tolist()
+        if col_dm_sp and sel_order_dm != "Lọc Danh mục":
+            filtered_ten_sp_list = active_sp[active_sp[col_dm_sp].astype(str).str.strip() == sel_order_dm]["Ten_SP"].dropna().tolist() or all_active_ten_sp_list
+        else:
+            filtered_ten_sp_list = all_active_ten_sp_list
+
         line_items, est_total = [], 0.0
         for i in range(st.session_state.order_items_count):
             with st.container(border=True):
-                ten_sp = st.selectbox(f"Sản phẩm #{i+1}", ten_sp_list, key=f"sp_{v}_{i}")
+                row_sp_options = list(filtered_ten_sp_list)
+                prev_sp = st.session_state.get(f"sp_{v}_{i}")
+                if prev_sp and prev_sp in all_active_ten_sp_list and prev_sp not in row_sp_options:
+                    row_sp_options = [prev_sp] + row_sp_options
+                ten_sp = st.selectbox(f"Sản phẩm #{i+1}", row_sp_options, key=f"sp_{v}_{i}")
                 sp_row = san_pham_df[san_pham_df["Ten_SP"] == ten_sp]
                 sp_info = sp_row.iloc[0] if not sp_row.empty else {}
                 ma_sp_cur = safe_str(sp_info.get("Ma_SP"))
