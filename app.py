@@ -233,33 +233,43 @@ def get_qr_bank_image():
 st.markdown("""
 <style>
 header[data-testid="stHeader"] { background-color: transparent !important; z-index: 1 !important; }
-.block-container { max-width: 960px !important; padding-top: 3.5rem !important; padding-bottom: 3rem !important; margin: 0 auto !important; }
-.vifex-banner { background: #15503F; color: #ffffff; padding: 16px 22px; border-radius: 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
-.vifex-banner .brand-tag { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; letter-spacing: 1px; }
+.block-container { max-width: 960px !important; padding-top: 2.6rem !important; padding-bottom: 2.5rem !important; margin: 0 auto !important; }
+/* Chế độ nén khoảng trắng khoa học (Compact Mode) cho toàn ứng dụng */
+div[data-testid="stVerticalBlock"] { gap: 0.5rem !important; }
+div[data-testid="stWidgetLabel"] { margin-bottom: 2px !important; min-height: unset !important; }
+div[data-testid="stWidgetLabel"] p { font-size: 13px !important; font-weight: 600 !important; color: #374151 !important; }
+div[data-testid="stVerticalBlockBorderWrapper"] { margin-bottom: 6px !important; border-radius: 12px !important; background: #ffffff !important; padding: 10px 14px !important; }
+.vifex-banner { background: #15503F; color: #ffffff; padding: 14px 20px; border-radius: 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+.vifex-banner .brand-tag { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; letter-spacing: 1px; }
 .vifex-banner .brand-tag::before { content: ""; display: inline-block; width: 6px; height: 14px; background: #E53E3E; border-radius: 3px; }
-.vifex-banner .main-title { font-size: 23px; font-weight: 700; margin-top: 2px; }
-.vifex-banner-logo { background: #ffffff; width: 64px; height: 64px; border-radius: 12px; padding: 5px; display: flex; align-items: center; justify-content: center; }
+.vifex-banner .main-title { font-size: 21px; font-weight: 700; margin-top: 2px; }
+.vifex-banner-logo { background: #ffffff; width: 56px; height: 56px; border-radius: 12px; padding: 5px; display: flex; align-items: center; justify-content: center; }
 .vifex-banner-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
-div[data-testid="stVerticalBlockBorderWrapper"] { margin-bottom: 8px !important; border-radius: 12px !important; background: #ffffff !important; }
 .order-code-compact { font-weight: 700; font-size: 15.5px; color: #111827; }
 .order-cust-compact { font-size: 13px; color: #4b5563; margin-bottom: 3px; }
 .order-value-compact { font-weight: 700; color: #15503F; font-size: 15px; }
 .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; text-align: center; }
-.metric-box { background: #ffffff; border: 1px solid #edf0ed; border-radius: 12px; padding: 12px 14px; }
+.metric-box { background: #ffffff; border: 1px solid #edf0ed; border-radius: 12px; padding: 10px 14px; }
 .metric-label { font-size: 12px; color: #6b7280; font-weight: 500; }
-.metric-value { font-size: 19px; font-weight: 700; margin-top: 3px; }
-.quick-order-card { background-color: #F8FAF9; border-left: 4px solid #15503F; border-radius: 10px; padding: 14px 18px; font-size: 13.8px; line-height: 1.7; margin-bottom: 10px; }
+.metric-value { font-size: 19px; font-weight: 700; margin-top: 2px; }
+.quick-order-card { background-color: #F8FAF9; border-left: 4px solid #15503F; border-radius: 10px; padding: 12px 16px; font-size: 13.5px; line-height: 1.6; margin-bottom: 6px; }
 .quick-order-card .label { font-weight: 700; min-width: 105px; display: inline-block; }
-.order-item-box { background-color: #ffffff; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; }
+.order-item-box { background-color: #ffffff; border: 1px solid #E5E7EB; border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; }
 .order-item-title { font-size: 13px; font-weight: 700; color: #15503F; }
-.order-live-total-card { background-color: #E2EDE8; border: 1.5px solid #15503F; border-radius: 12px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; margin: 12px 0; }
-.order-live-total-title { font-size: 13.5px; font-weight: 700; color: #15503F; }
-.order-live-total-value { font-size: 21px; font-weight: 800; color: #D92B2B; }
+.sale-pill { background-color: #F3F7F5; border: 1px solid #C6DDD4; border-radius: 8px; padding: 0 12px; height: 40px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #15503F; margin-top: 22px; }
+.sp-flex-card { display: flex; align-items: center; gap: 12px; background: #F8FAF9; border: 1px solid #E5E7EB; border-radius: 10px; padding: 8px 12px; margin: 2px 0 4px 0; }
+.sp-thumb { width: 56px; height: 56px; min-width: 56px; border-radius: 8px; border: 1px solid #E5E7EB; overflow: hidden; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.sp-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.sp-meta { font-size: 12.5px; color: #4B5563; line-height: 1.45; }
+.order-live-total-card { background-color: #E2EDE8; border: 1.5px solid #15503F; border-radius: 10px; padding: 8px 14px; min-height: 44px; display: flex; justify-content: space-between; align-items: center; }
+.order-live-total-title { font-size: 13px; font-weight: 700; color: #15503F; }
+.order-live-total-value { font-size: 20px; font-weight: 800; color: #D92B2B; }
+div[class*="st-key-btn_submit_order"] button { min-height: 44px !important; font-weight: 700 !important; }
 .card-wrapper { border-radius: 14px; padding: 8px 10px; min-height: 66px; display: flex; flex-direction: column; justify-content: center; }
 .card-num { font-size: 22px; font-weight: 800; line-height: 1.1; }
 .card-title { font-size: 12px; font-weight: 600; margin-top: 3px; }
-div[class*="st-key-btn_filter_"] { margin-top: -65px; opacity: 0; }
-div[class*="st-key-btn_filter_"] button { height: 65px !important; width: 100% !important; }
+div[class*="st-key-btn_filter_"] { margin-top: -70px; opacity: 0; }
+div[class*="st-key-btn_filter_"] button { height: 66px !important; width: 100% !important; }
 
 /* Tối ưu giao diện dạng lưới gọn gàng trên màn hình điện thoại (Mobile Responsive) */
 @media (max-width: 640px) {
@@ -339,6 +349,12 @@ div[class*="st-key-btn_filter_"] button { height: 65px !important; width: 100% !
     .vifex-banner-logo {
         width: 48px !important;
         height: 48px !important;
+    }
+    .sale-pill {
+        margin-top: 4px !important;
+    }
+    div[class*="st-key-btn_filter_"] {
+        margin-top: -64px !important;
     }
 }
 </style>
@@ -986,12 +1002,6 @@ elif nav == "📦 Đơn hàng":
 elif nav == "➕ Lên đơn":
     banner("Lên đơn hàng")
     v = st.session_state.order_form_version
-    ten_npp = st.selectbox("Khách hàng (NPP)", khach_hang_df["Ten_NPP"].dropna().tolist(), key=f"fnpp_{v}")
-    kh_matches = khach_hang_df[khach_hang_df["Ten_NPP"] == ten_npp]
-    kh_row = kh_matches.iloc[0] if not kh_matches.empty else {}
-    ma_kh = safe_str(kh_row.get("Ma_KH"))
-    sale_pt = safe_str(kh_row.get("Sale_phu_trach"))
-    st.caption(f"Sale phụ trách: **{sale_pt}**")
 
     if "just_created_order" in st.session_state:
         msg, money_val = st.session_state.just_created_order
@@ -999,12 +1009,38 @@ elif nav == "➕ Lên đơn":
         del st.session_state.just_created_order
 
     with st.container(border=True):
-        cd1, cd2 = st.columns(2)
-        ngay_len_don = cd1.date_input("Ngày lên đơn", value=date.today(), key=f"fdate_{v}")
-        hinh_thuc_tt = cd2.selectbox("Hình thức TT", ["Tiền mặt", "Chuyển khoản", "Công nợ", "Khác"], key=f"fhttt_{v}")
-        ghi_chu_tt = st.text_input("Ghi chú thanh toán", "", key=f"fnote_{v}")
+        # Hàng 1 thông tin chung: Khách hàng (NPP) | Ngày lên đơn | Hình thức TT
+        r_info1, r_info2, r_info3 = st.columns([2, 1, 1])
+        ten_npp = r_info1.selectbox("Khách hàng (NPP)", khach_hang_df["Ten_NPP"].dropna().tolist(), key=f"fnpp_{v}")
+        ngay_len_don = r_info2.date_input("Ngày lên đơn", value=date.today(), key=f"fdate_{v}")
+        hinh_thuc_tt = r_info3.selectbox("Hình thức TT", ["Tiền mặt", "Chuyển khoản", "Công nợ", "Khác"], key=f"fhttt_{v}")
 
-        st.markdown("<div style='font-size:14px;font-weight:700;color:#15503F;margin:10px 0 6px 0;'>DANH SÁCH SẢN PHẨM</div>", unsafe_allow_html=True)
+        kh_matches = khach_hang_df[khach_hang_df["Ten_NPP"] == ten_npp]
+        kh_row = kh_matches.iloc[0] if not kh_matches.empty else {}
+        ma_kh = safe_str(kh_row.get("Ma_KH"))
+        sale_pt = safe_str(kh_row.get("Sale_phu_trach"))
+        sale_disp_name = sale_pt
+        if sale_pt and not nhan_vien_df.empty and "Ma_NV" in nhan_vien_df.columns and "Ten_NV" in nhan_vien_df.columns:
+            nv_m = nhan_vien_df[nhan_vien_df["Ma_NV"].astype(str).str.strip() == sale_pt]
+            if not nv_m.empty:
+                sale_disp_name = safe_str(nv_m.iloc[0]["Ten_NV"]) or sale_pt
+
+        # Hàng 2 thông tin chung: Ghi chú thanh toán | Sale phụ trách
+        r_note1, r_note2 = st.columns([2.6, 1.4])
+        ghi_chu_tt = r_note1.text_input("Ghi chú thanh toán", "", placeholder="Nhập ghi chú giao hàng / thanh toán (nếu có)...", key=f"fnote_{v}")
+        r_note2.markdown(
+            f'<div class="sale-pill"><span>Sale phụ trách:</span><b>{sale_disp_name or "Chưa gán"}</b></div>',
+            unsafe_allow_html=True
+        )
+
+        # Tiêu đề danh sách sản phẩm + Nút Thêm / Bớt nằm gọn trên cùng 1 hàng
+        ch_sp, ch_add, ch_rem = st.columns([2.2, 0.9, 0.9])
+        ch_sp.markdown("<div style='font-size:13.5px;font-weight:700;color:#15503F;padding-top:8px;'>📦 DANH SÁCH SẢN PHẨM</div>", unsafe_allow_html=True)
+        if ch_add.button("➕ Thêm SP", key="badd", use_container_width=True):
+            st.session_state.order_items_count += 1; st.rerun()
+        if ch_rem.button("➖ Bớt SP", key="brem", disabled=(st.session_state.order_items_count <= 1), use_container_width=True):
+            st.session_state.order_items_count -= 1; st.rerun()
+
         col_tt_sp = next((c for c in san_pham_df.columns if "trang_thai" in str(c).lower() or "trạng thái" in str(c).lower()), None)
         if col_tt_sp:
             active_sp = san_pham_df[~san_pham_df[col_tt_sp].astype(str).str.strip().str.lower().str.contains("ngừng|ngung|dừng|dung|khoá|khóa", na=False)]
@@ -1019,8 +1055,7 @@ elif nav == "➕ Lên đơn":
         line_items, est_total = [], 0.0
         for i in range(st.session_state.order_items_count):
             with st.container(border=True):
-                st.markdown(f'<div style="font-size:13px;font-weight:700;color:#15503F;margin-bottom:6px;">Sản phẩm #{i+1}</div>', unsafe_allow_html=True)
-                ten_sp = st.selectbox(f"Chọn SP #{i+1}", ten_sp_list, key=f"sp_{v}_{i}", label_visibility="collapsed")
+                ten_sp = st.selectbox(f"Sản phẩm #{i+1}", ten_sp_list, key=f"sp_{v}_{i}")
                 sp_row = san_pham_df[san_pham_df["Ten_SP"] == ten_sp]
                 sp_info = sp_row.iloc[0] if not sp_row.empty else {}
                 ma_sp_cur = safe_str(sp_info.get("Ma_SP"))
@@ -1030,30 +1065,20 @@ elif nav == "➕ Lên đơn":
                 raw_img = safe_str(sp_info.get(col_img_sp)) if col_img_sp else ""
                 img_url = normalize_image_url(raw_img)
 
-                ci_img, ci_meta = st.columns([1, 3.2])
-                with ci_img:
-                    if img_url:
-                        img_html = (
-                            f'<div style="width:76px;height:76px;border-radius:10px;border:1px solid #E5E7EB;overflow:hidden;background:#F9FAFB;display:flex;align-items:center;justify-content:center;">'
-                            f'<img src="{img_url}" style="width:100%;height:100%;object-fit:cover;" />'
-                            f'</div>'
-                        )
-                        st.markdown(img_html, unsafe_allow_html=True)
-                    else:
-                        st.markdown(
-                            '<div style="width:76px;height:76px;border-radius:10px;border:1px dashed #D1D5DB;background:#F9FAFB;display:flex;align-items:center;justify-content:center;font-size:28px;">📦</div>',
-                            unsafe_allow_html=True
-                        )
-                with ci_meta:
-                    meta_parts = [p for p in [f"Mã: <b>{ma_sp_cur}</b>" if ma_sp_cur else "", nhom_cur, f"ĐVT: {dvt_cur}" if dvt_cur else ""] if p]
-                    meta_line = " • ".join(meta_parts)
-                    st.markdown(
-                        f'<div style="font-size:12.5px;color:#4B5563;line-height:1.5;padding-top:4px;">'
-                        f'{meta_line}<br/>'
-                        f'Đơn giá áp dụng: <b style="color:#15503F;font-size:14px;">{money(cur_price)}</b>'
-                        f'</div>',
-                        unsafe_allow_html=True
-                    )
+                # Gom Ảnh + Thông tin sản phẩm bằng Flexbox gọn sát nhau
+                if img_url:
+                    thumb_inner = f'<img src="{img_url}" onerror="this.outerHTML=String.fromCodePoint(128230);" />'
+                else:
+                    thumb_inner = '📦'
+                meta_parts = [p for p in [f"Mã: <b>{ma_sp_cur}</b>" if ma_sp_cur else "", nhom_cur, f"ĐVT: {dvt_cur}" if dvt_cur else ""] if p]
+                meta_line = " • ".join(meta_parts)
+                st.markdown(
+                    f'<div class="sp-flex-card">'
+                    f'<div class="sp-thumb">{thumb_inner}</div>'
+                    f'<div class="sp-meta">{meta_line}<br/>Đơn giá áp dụng: <b style="color:#15503F;font-size:14px;">{money(cur_price)}</b></div>'
+                    f'</div>',
+                    unsafe_allow_html=True
+                )
 
                 c1, c2, c3 = st.columns(3)
                 sl_dat = c1.number_input("SL đặt", min_value=0, value=0, key=f"sl_{v}_{i}")
@@ -1063,14 +1088,19 @@ elif nav == "➕ Lên đơn":
                 est_total += max(0.0, (float(sl_dat) * cur_price) - float(chiet_khau))
                 line_items.append((ten_sp, sl_dat, tang, chiet_khau))
 
-        cadd, crem = st.columns(2)
-        if cadd.button("➕ Thêm sản phẩm", key="badd", use_container_width=True):
-            st.session_state.order_items_count += 1; st.rerun()
-        if crem.button("➖ Bớt sản phẩm", key="brem", use_container_width=True) and st.session_state.order_items_count > 1:
-            st.session_state.order_items_count -= 1; st.rerun()
-
-        st.markdown(f'<div class="order-live-total-card"><span class="order-live-total-title">TỔNG GIÁ TRỊ ĐƠN HÀNG (DỰ KIẾN):</span><span class="order-live-total-value">{money(est_total)}</span></div>', unsafe_allow_html=True)
-        if st.button("✅ Tạo đơn hàng", use_container_width=True, type="primary"):
+        # Cụm chốt đơn gọn gàng: Tổng dự kiến bên trái | Nút Tạo đơn hàng bên phải
+        ck_tot, ck_btn = st.columns([1.8, 1.2])
+        ck_tot.markdown(
+            f'<div class="order-live-total-card">'
+            f'<span class="order-live-total-title">TỔNG DỰ KIẾN:</span>'
+            f'<span class="order-live-total-value">{money(est_total)}</span>'
+            f'</div>',
+            unsafe_allow_html=True
+        )
+        with ck_btn:
+            with st.container(key="btn_submit_order"):
+                submit_clicked = st.button("✅ Tạo đơn hàng", use_container_width=True, type="primary")
+        if submit_clicked:
             valid_items = [li for li in line_items if li[1] > 0]
             if not valid_items: st.error("Cần ít nhất 1 dòng có SL đặt > 0."); st.stop()
             dh_ws, ctdh_ws = get_ws("Don_hang"), get_ws("Chi_tiet_don_hang")
