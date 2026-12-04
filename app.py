@@ -199,6 +199,19 @@ def export_df_to_excel(df_dict):
         csv_bytes = first_df.to_csv(index=False, encoding="utf-8-sig").encode("utf-8-sig")
         return csv_bytes, "text/csv", "csv"
 
+def normalize_image_url(url):
+    u = safe_str(url)
+    if not u:
+        return ""
+    import re
+    m1 = re.search(r"/file/d/([a-zA-Z0-9_-]+)", u)
+    if m1:
+        return f"https://drive.google.com/thumbnail?id={m1.group(1)}&sz=w400"
+    m2 = re.search(r"[?&]id=([a-zA-Z0-9_-]+)", u)
+    if m2 and "drive.google.com" in u:
+        return f"https://drive.google.com/thumbnail?id={m2.group(1)}&sz=w400"
+    return u
+
 def get_logo_base64():
     candidates = ["logo.png", "2.png", os.path.join(os.path.dirname(__file__), "logo.png")]
     for p in candidates:
@@ -999,18 +1012,54 @@ elif nav == "➕ Lên đơn":
         else:
             ten_sp_list = san_pham_df["Ten_SP"].dropna().tolist()
 
+        col_img_sp = next((c for c in san_pham_df.columns if any(k in str(c).lower() for k in ["hinh_anh", "hình ảnh", "anh", "ảnh", "image", "img"])), None)
+        col_dm_sp = next((c for c in san_pham_df.columns if "nhom" in str(c).lower() or "danh_muc" in str(c).lower()), None)
+        col_dvt_sp = next((c for c in san_pham_df.columns if "don_vi" in str(c).lower() or "đơn vị" in str(c).lower() or "dvt" in str(c).lower()), None)
+
         line_items, est_total = [], 0.0
         for i in range(st.session_state.order_items_count):
-            with st.container():
-                st.markdown(f'<div class="order-item-box"><div class="order-item-title">Sản phẩm #{i+1}</div></div>', unsafe_allow_html=True)
+            with st.container(border=True):
+                st.markdown(f'<div style="font-size:13px;font-weight:700;color:#15503F;margin-bottom:6px;">Sản phẩm #{i+1}</div>', unsafe_allow_html=True)
                 ten_sp = st.selectbox(f"Chọn SP #{i+1}", ten_sp_list, key=f"sp_{v}_{i}", label_visibility="collapsed")
+                sp_row = san_pham_df[san_pham_df["Ten_SP"] == ten_sp]
+                sp_info = sp_row.iloc[0] if not sp_row.empty else {}
+                ma_sp_cur = safe_str(sp_info.get("Ma_SP"))
+                cur_price = lookup_gia(ma_sp_cur, ngay_len_don, lich_su_gia_df) if ma_sp_cur else 0.0
+                nhom_cur = safe_str(sp_info.get(col_dm_sp)) if col_dm_sp else ""
+                dvt_cur = safe_str(sp_info.get(col_dvt_sp)) if col_dvt_sp else ""
+                raw_img = safe_str(sp_info.get(col_img_sp)) if col_img_sp else ""
+                img_url = normalize_image_url(raw_img)
+
+                ci_img, ci_meta = st.columns([1, 3.2])
+                with ci_img:
+                    if img_url:
+                        img_html = (
+                            f'<div style="width:76px;height:76px;border-radius:10px;border:1px solid #E5E7EB;overflow:hidden;background:#F9FAFB;display:flex;align-items:center;justify-content:center;">'
+                            f'<img src="{img_url}" style="width:100%;height:100%;object-fit:cover;" />'
+                            f'</div>'
+                        )
+                        st.markdown(img_html, unsafe_allow_html=True)
+                    else:
+                        st.markdown(
+                            '<div style="width:76px;height:76px;border-radius:10px;border:1px dashed #D1D5DB;background:#F9FAFB;display:flex;align-items:center;justify-content:center;font-size:28px;">📦</div>',
+                            unsafe_allow_html=True
+                        )
+                with ci_meta:
+                    meta_parts = [p for p in [f"Mã: <b>{ma_sp_cur}</b>" if ma_sp_cur else "", nhom_cur, f"ĐVT: {dvt_cur}" if dvt_cur else ""] if p]
+                    meta_line = " • ".join(meta_parts)
+                    st.markdown(
+                        f'<div style="font-size:12.5px;color:#4B5563;line-height:1.5;padding-top:4px;">'
+                        f'{meta_line}<br/>'
+                        f'Đơn giá áp dụng: <b style="color:#15503F;font-size:14px;">{money(cur_price)}</b>'
+                        f'</div>',
+                        unsafe_allow_html=True
+                    )
+
                 c1, c2, c3 = st.columns(3)
                 sl_dat = c1.number_input("SL đặt", min_value=0, value=0, key=f"sl_{v}_{i}")
                 tang = c2.number_input("Tặng", min_value=0.0, value=0.0, step=0.1, key=f"t_{v}_{i}")
                 chiet_khau = c3.number_input("CK (đ)", min_value=0, value=0, step=10000, key=f"ck_{v}_{i}")
                 if chiet_khau > 0: c3.caption(f"↳ {money(chiet_khau)}")
-                sp_row = san_pham_df[san_pham_df["Ten_SP"] == ten_sp]
-                cur_price = lookup_gia(safe_str(sp_row.iloc[0]["Ma_SP"]), ngay_len_don, lich_su_gia_df) if not sp_row.empty else 0.0
                 est_total += max(0.0, (float(sl_dat) * cur_price) - float(chiet_khau))
                 line_items.append((ten_sp, sl_dat, tang, chiet_khau))
 
