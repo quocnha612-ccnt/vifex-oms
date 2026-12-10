@@ -1008,6 +1008,48 @@ def apply_time_filter_df(df, dt_series, sel_time):
         return df[dt_s.dt.year == y_val]
     return df
 
+def get_year_and_region_options(dt_series, kh_df):
+    valid_dt = pd.to_datetime(dt_series, errors="coerce").dropna()
+    years = sorted(valid_dt.dt.year.dropna().astype(int).unique().tolist(), reverse=True) if not valid_dt.empty else []
+    year_opts = ["Tất cả năm"] + [str(y) for y in years]
+    if kh_df is not None and not kh_df.empty and "Khu_vuc" in kh_df.columns:
+        kvs = sorted([str(x).strip() for x in kh_df["Khu_vuc"].dropna().unique() if str(x).strip()])
+    else:
+        kvs = []
+    kv_opts = ["Tất cả khu vực"] + kvs
+    return year_opts, kv_opts
+
+def apply_structured_period_and_region(df, dt_series, kh_df, sel_year, sel_mode, sel_sub, sel_kv):
+    """Lọc DataFrame theo Chọn Năm, Xem chu kỳ theo (Tháng/Quý), Chọn Tháng/Quý và Khu vực doanh số."""
+    out = df.copy()
+    if out.empty:
+        return out
+    dt_s = pd.to_datetime(dt_series.loc[out.index], errors="coerce")
+    if sel_year and sel_year != "Tất cả năm":
+        out = out[dt_s.dt.year == int(sel_year)]
+        dt_s = dt_s.loc[out.index]
+    if sel_sub and sel_sub != "Tất cả (mặc định)" and not out.empty:
+        if sel_mode == "Theo Tháng" and sel_sub.startswith("Tháng "):
+            m_val = int(sel_sub.replace("Tháng ", "").strip())
+            out = out[dt_s.dt.month == m_val]
+        elif sel_mode == "Theo Quý" and sel_sub.startswith("Quý "):
+            q_val = int(sel_sub.replace("Quý ", "").strip())
+            out = out[dt_s.dt.quarter == q_val]
+    if sel_kv and sel_kv != "Tất cả khu vực" and not out.empty and kh_df is not None and "Khu_vuc" in kh_df.columns:
+        kv_kh_ids = kh_df[kh_df["Khu_vuc"].astype(str).str.strip() == sel_kv]["Ma_KH"].astype(str).str.strip().tolist()
+        out = out[out["Ma_KH"].astype(str).str.strip().isin(kv_kh_ids)]
+    return out
+
+def format_period_label(sel_year, sel_mode, sel_sub, sel_kv):
+    parts = []
+    if sel_sub and sel_sub != "Tất cả (mặc định)":
+        parts.append(sel_sub)
+    if sel_year and sel_year != "Tất cả năm":
+        parts.append(f"Năm {sel_year}")
+    if sel_kv and sel_kv != "Tất cả khu vực":
+        parts.append(sel_kv)
+    return " • ".join(parts) if parts else "toàn hệ thống"
+
 SHEET_NAMES = ["San_pham", "Khach_hang", "Nhan_vien", "Lich_su_gia", "Don_hang", "Chi_tiet_don_hang", "Hoa_don_VAT"]
 
 def read_all_sheets_batch(names):
@@ -1587,20 +1629,11 @@ if nav == "🏠 Trang chủ":
         banner("Xin chào, Coco!", subtitle="Chưa có đơn hàng nào trong hệ thống", show_new_btn=True)
         st.info("Chưa có đơn hàng nào.")
     else:
-        home_time_options = build_time_filter_options(don_hang_df["Ngay_len_don"])
-
-        # Thanh trên cùng: Tiêu đề trái | Bộ lọc Năm/Quý/Tháng | Nút Tạo đơn mới phải
-        h_top1, h_top_time, h_top2 = st.columns([2.4, 1.25, 0.95])
+        # Thanh trên cùng: Tiêu đề trái | Nút Tạo đơn mới phải
+        h_top1, h_top2 = st.columns([3.5, 1.0])
         h_top1.markdown(
             '<div style="font-size:13.5px;font-weight:700;color:#15503F;padding-top:10px;">🏠 TỔNG QUAN VẬN HÀNH • VIFEX OMS</div>',
             unsafe_allow_html=True
-        )
-        sel_home_time = h_top_time.selectbox(
-            "Kỳ thống kê",
-            home_time_options,
-            index=0,
-            key="home_hero_time",
-            label_visibility="collapsed"
         )
         with h_top2:
             with st.container(key="btn_header_new_order"):
@@ -1608,7 +1641,24 @@ if nav == "🏠 Trang chủ":
                     st.session_state.nav = "➕ Lên đơn"
                     st.rerun()
 
-        home_dh_df = apply_time_filter_df(don_hang_df, don_hang_df["Ngay_len_don"], sel_home_time)
+        # Thanh bộ lọc 4 cột kiểu SaaS: Chọn Năm | Xem chu kỳ theo | Chọn Tháng/Quý | Khu vực doanh số
+        home_year_opts, home_kv_opts = get_year_and_region_options(don_hang_df["Ngay_len_don"], khach_hang_df)
+        with st.container(border=True):
+            hf1, hf2, hf3, hf4 = st.columns(4)
+            sel_home_year = hf1.selectbox("Chọn Năm", home_year_opts, index=0, key="home_f_year")
+            sel_home_mode = hf2.selectbox("Xem chu kỳ theo", ["Theo Tháng", "Theo Quý"], index=0, key="home_f_mode")
+            if sel_home_mode == "Theo Tháng":
+                sub_opts_home = ["Tất cả (mặc định)"] + [f"Tháng {m}" for m in range(1, 13)]
+                sel_home_sub = hf3.selectbox("Chọn Tháng", sub_opts_home, index=0, key="home_f_month")
+            else:
+                sub_opts_home = ["Tất cả (mặc định)"] + [f"Quý {q}" for q in range(1, 5)]
+                sel_home_sub = hf3.selectbox("Chọn Quý", sub_opts_home, index=0, key="home_f_quarter")
+            sel_home_kv = hf4.selectbox("Khu vực doanh số", home_kv_opts, index=0, key="home_f_kv")
+
+        home_dh_df = apply_structured_period_and_region(
+            don_hang_df, don_hang_df["Ngay_len_don"], khach_hang_df,
+            sel_home_year, sel_home_mode, sel_home_sub, sel_home_kv
+        )
 
         pending_delivery = home_dh_df[home_dh_df["Trang_thai_Don"].isin(["Lên đơn", "Gửi kho", "Đang giao"])]
         counts_order = home_dh_df["Trang_thai_Don"].value_counts()
@@ -1631,7 +1681,7 @@ if nav == "🏠 Trang chủ":
         valid_mask_home = home_dh_df["Trang_thai_Don"].isin(["Gửi kho", "Đang giao", "Đã giao"]) | home_dh_df["Trang_thai_TT"].astype(str).str.startswith("TT -")
         valid_ids = home_dh_df.loc[valid_mask_home, "Ma_don"].astype(str).str.strip().tolist()
         total_rev_home = sum(_ORDER_TOTAL_MAP.get(md, 0.0) for md in valid_ids)
-        period_badge_txt = "toàn hệ thống" if sel_home_time == "Tất cả thời gian" else sel_home_time
+        period_badge_txt = format_period_label(sel_home_year, sel_home_mode, sel_home_sub, sel_home_kv)
 
         # HERO BANNER GLASSMORPHISM (4 THẺ KÍNH MỜ BẤM ĐƯỢC ĐỂ LỌC TRỰC TIẾP)
         with st.container(key="nexa_hero_box"):
@@ -2165,8 +2215,8 @@ elif nav == "📊 Dashboard":
         valid_orders = merged[merged.apply(is_revenue_eligible, axis=1)].copy()
         valid_orders["Ngay_len_don_dt"] = pd.to_datetime(valid_orders["Ngay_len_don"], errors="coerce")
 
-        # Tạo danh sách bộ lọc thời gian (Tất cả • Tháng • Quý • Năm)
-        time_dash_options = build_time_filter_options(valid_orders["Ngay_len_don_dt"])
+        # Danh sách Năm & Khu vực doanh số
+        dash_year_opts, dash_kv_opts = get_year_and_region_options(valid_orders["Ngay_len_don_dt"], khach_hang_df)
 
         # Danh sách Nhóm danh mục
         col_dm = next((c for c in san_pham_df.columns if "nhom" in str(c).lower() or "danh_muc" in str(c).lower()), "Nhom_danh_muc")
@@ -2182,30 +2232,43 @@ elif nav == "📊 Dashboard":
         if "Ten_NPP" in khach_hang_df.columns:
             list_npp += sorted([str(x).strip() for x in khach_hang_df["Ten_NPP"].dropna().unique() if str(x).strip()])
 
-        # Bố trí bộ lọc gọn gàng trong thẻ trắng 2 hàng (Đơn hàng • Khách hàng • Thanh toán)
-        curr_m_str = f"Tháng {date.today().month:02d}/{date.today().year}"
-        default_t_idx = time_dash_options.index(curr_m_str) if curr_m_str in time_dash_options else 0
+        # Bố trí bộ lọc chuẩn SaaS 2 hàng:
+        # Hàng 1: Chọn Năm | Xem chu kỳ theo | Chọn Tháng/Quý | Khu vực doanh số
+        # Hàng 2: Nhóm danh mục | Nhân viên Sale | Nhà phân phối | Dòng tiền
+        # Hàng 3 (tùy chọn mở rộng gọn): Tiến độ giao hàng | Trạng thái TT & VAT
         with st.container(border=True):
-            f_c1, f_c2, f_c3, f_c4 = st.columns(4)
-            sel_time = f_c1.selectbox("Khoảng thời gian", time_dash_options, index=default_t_idx, key="dash_time")
+            d_r1c1, d_r1c2, d_r1c3, d_r1c4 = st.columns(4)
+            sel_dash_year = d_r1c1.selectbox("Chọn Năm", dash_year_opts, index=0, key="dash_f_year")
+            sel_dash_mode = d_r1c2.selectbox("Xem chu kỳ theo", ["Theo Tháng", "Theo Quý"], index=0, key="dash_f_mode")
+            if sel_dash_mode == "Theo Tháng":
+                sub_opts_dash = ["Tất cả (mặc định)"] + [f"Tháng {m}" for m in range(1, 13)]
+                sel_dash_sub = d_r1c3.selectbox("Chọn Tháng", sub_opts_dash, index=0, key="dash_f_month")
+            else:
+                sub_opts_dash = ["Tất cả (mặc định)"] + [f"Quý {q}" for q in range(1, 5)]
+                sel_dash_sub = d_r1c3.selectbox("Chọn Quý", sub_opts_dash, index=0, key="dash_f_quarter")
+            sel_dash_kv = d_r1c4.selectbox("Khu vực doanh số", dash_kv_opts, index=0, key="dash_f_kv")
+
+            f_c2, f_c3, f_c4, f_c5 = st.columns(4)
             sel_dm = f_c2.multiselect("Nhóm danh mục", list_dm, default=[], placeholder="Tất cả nhóm hàng", key="dash_dm")
             sel_sale = f_c3.selectbox("Nhân viên Sale", list_sales, key="dash_sale")
             sel_npp = f_c4.selectbox("Nhà phân phối", list_npp, key="dash_npp")
-
-            f_c5, f_c6, f_c7 = st.columns(3)
             sel_pay = f_c5.selectbox("Dòng tiền", ["Tất cả dòng tiền", "Thực nhận (Đã TT)", "Chờ nhận (Công nợ)"], key="dash_pay")
+
+            f_c6, f_c7 = st.columns(2)
             sel_dash_ost = f_c6.multiselect("Tiến độ giao hàng", ["Gửi kho", "Đang giao", "Đã giao"], default=[], placeholder="Tất cả tiến độ", key="dash_ost")
             sel_dash_pst = f_c7.multiselect("Trạng thái TT & VAT", PAYMENT_STATUSES, default=[], placeholder="Tất cả trạng thái TT", key="dash_pst")
 
+        sel_time = f"{sel_dash_year}_{sel_dash_mode}_{sel_dash_sub}_{sel_dash_kv}"
+
         # 2. XỬ LÝ LỌC DỮ LIỆU
-        filtered_df = valid_orders.copy()
+        filtered_df = apply_structured_period_and_region(
+            valid_orders, valid_orders["Ngay_len_don_dt"], khach_hang_df,
+            sel_dash_year, sel_dash_mode, sel_dash_sub, sel_dash_kv
+        )
         if sel_dash_ost and not filtered_df.empty:
             filtered_df = filtered_df[filtered_df["Trang_thai_Don"].isin(sel_dash_ost)]
         if sel_dash_pst and not filtered_df.empty:
             filtered_df = filtered_df[filtered_df["Trang_thai_TT"].isin(sel_dash_pst)]
-
-        # Lọc theo thời gian (Tháng / Quý / Năm)
-        filtered_df = apply_time_filter_df(filtered_df, filtered_df["Ngay_len_don_dt"], sel_time)
 
         # Ghép thông tin sản phẩm và nhóm danh mục
         if not filtered_df.empty:
