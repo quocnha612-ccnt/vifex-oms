@@ -1603,13 +1603,24 @@ elif nav == "📦 Đơn hàng":
             if f"Năm {y}" not in time_options: time_options.append(f"Năm {y}")
 
     list_npp = ["Tất cả"] + sorted([str(x).strip() for x in khach_hang_df["Ten_NPP"].dropna().unique() if str(x).strip()])
-    f1, f2, f3 = st.columns(3)
-    filter_order_st = f1.multiselect("Lọc tiến độ giao hàng", ORDER_STATUSES, default=[], placeholder="Tất cả trạng thái", key="f_ost")
-    filter_time = f2.selectbox("Lọc theo thời gian", time_options, key="f_time")
-    filter_npp = f3.selectbox("Lọc theo Nhà phân phối", list_npp, key="f_npp")
+    list_sale_o = ["Tất cả"]
+    if "Ten_NV" in nhan_vien_df.columns:
+        list_sale_o += sorted([str(x).strip() for x in nhan_vien_df["Ten_NV"].dropna().unique() if str(x).strip()])
+
+    with st.container(border=True):
+        f1, f2, f3 = st.columns(3)
+        search_order_q = f1.text_input("Tìm kiếm đơn hàng", "", placeholder="Nhập mã đơn, tên NPP, ghi chú...", key="f_oq")
+        filter_time = f2.selectbox("Khoảng thời gian", time_options, key="f_time")
+        filter_npp = f3.selectbox("Nhà phân phối", list_npp, key="f_npp")
+
+        f4, f5, f6 = st.columns(3)
+        filter_order_st = f4.multiselect("Tiến độ giao hàng", ORDER_STATUSES, default=[], placeholder="Tất cả tiến độ", key="f_ost")
+        filter_pay_st = f5.multiselect("Thanh toán & VAT", PAYMENT_STATUSES, default=[], placeholder="Tất cả trạng thái TT", key="f_pst")
+        filter_sale_o = f6.selectbox("Nhân viên Sale", list_sale_o, key="f_sale_o")
 
     view_df = don_hang_df.copy()
     if filter_order_st: view_df = view_df[view_df["Trang_thai_Don"].isin(filter_order_st)]
+    if filter_pay_st: view_df = view_df[view_df["Trang_thai_TT"].isin(filter_pay_st)]
     if filter_time != "Tất cả" and not view_df.empty:
         v_dates = pd.to_datetime(view_df["Ngay_len_don"], errors="coerce")
         if filter_time.startswith("Tháng "):
@@ -1620,6 +1631,20 @@ elif nav == "📦 Đơn hàng":
     if filter_npp != "Tất cả" and not view_df.empty:
         matching_kh_ids = khach_hang_df[khach_hang_df["Ten_NPP"] == filter_npp]["Ma_KH"].dropna().tolist()
         view_df = view_df[view_df["Ma_KH"].isin(matching_kh_ids)]
+    if filter_sale_o != "Tất cả" and not view_df.empty and "Ten_NV" in nhan_vien_df.columns:
+        s_m = nhan_vien_df[nhan_vien_df["Ten_NV"] == filter_sale_o]
+        if not s_m.empty:
+            ma_nv_o = str(s_m.iloc[0]["Ma_NV"]).strip()
+            view_df = view_df[view_df["Sale_phu_trach"].astype(str).str.strip() == ma_nv_o]
+    if search_order_q.strip() and not view_df.empty:
+        q_low = search_order_q.strip().lower()
+        kh_name_map = {str(k).strip().lower(): safe_str(v.get("Ten_NPP")).lower() for k, v in _KH_LOOKUP_MAP.items()}
+        mask_q = (
+            view_df["Ma_don"].astype(str).str.lower().str.contains(q_low, na=False)
+            | view_df["Ma_KH"].astype(str).str.strip().str.lower().map(kh_name_map).fillna("").str.contains(q_low, na=False)
+            | view_df.get("Ghi_chu_thanh_toan", pd.Series("", index=view_df.index)).astype(str).str.lower().str.contains(q_low, na=False)
+        )
+        view_df = view_df[mask_q]
 
     view_df = view_df.sort_values("Ma_don", ascending=False)
     if "orders_show_limit" not in st.session_state:
@@ -1650,7 +1675,7 @@ elif nav == "📦 Đơn hàng":
             refresh(); st.rerun()
         if "excel_ready_key" not in st.session_state:
             st.session_state.excel_ready_key = None
-        cur_excel_key = f"{len(out_df)}_{filter_order_st}_{filter_time}_{filter_npp}"
+        cur_excel_key = f"{len(out_df)}_{filter_order_st}_{filter_pay_st}_{filter_time}_{filter_npp}_{filter_sale_o}_{search_order_q}"
         if st.session_state.excel_ready_key != cur_excel_key:
             if cd3.button("📊 Xuất Excel", key="btn_prep_excel", use_container_width=True):
                 b_data, m_type, ext = export_df_to_excel({"Danh sách đơn hàng": out_df})
@@ -1901,18 +1926,27 @@ elif nav == "📊 Dashboard":
         if "Ten_NPP" in khach_hang_df.columns:
             list_npp += sorted([str(x).strip() for x in khach_hang_df["Ten_NPP"].dropna().unique() if str(x).strip()])
 
-        # Bố trí hàng lọc 5 cột
-        f_c1, f_c2, f_c3, f_c4, f_c5 = st.columns([1.3, 1.3, 1.1, 1.3, 1.2])
+        # Bố trí bộ lọc gọn gàng trong thẻ trắng 2 hàng (Đơn hàng • Khách hàng • Thanh toán)
         curr_m_str = f"Tháng {date.today().month:02d}/{date.today().year}"
         default_t_idx = time_dash_options.index(curr_m_str) if curr_m_str in time_dash_options else 0
-        sel_time = f_c1.selectbox("Khoảng thời gian", time_dash_options, index=default_t_idx, key="dash_time")
-        sel_dm = f_c2.multiselect("Nhóm danh mục", list_dm, default=[], placeholder="Tất cả nhóm hàng", key="dash_dm")
-        sel_sale = f_c3.selectbox("Nhân viên Sale", list_sales, key="dash_sale")
-        sel_npp = f_c4.selectbox("Nhà phân phối", list_npp, key="dash_npp")
-        sel_pay = f_c5.selectbox("Dòng tiền", ["Tất cả dòng tiền", "Thực nhận (Đã TT)", "Chờ nhận (Công nợ)"], key="dash_pay")
+        with st.container(border=True):
+            f_c1, f_c2, f_c3, f_c4 = st.columns(4)
+            sel_time = f_c1.selectbox("Khoảng thời gian", time_dash_options, index=default_t_idx, key="dash_time")
+            sel_dm = f_c2.multiselect("Nhóm danh mục", list_dm, default=[], placeholder="Tất cả nhóm hàng", key="dash_dm")
+            sel_sale = f_c3.selectbox("Nhân viên Sale", list_sales, key="dash_sale")
+            sel_npp = f_c4.selectbox("Nhà phân phối", list_npp, key="dash_npp")
+
+            f_c5, f_c6, f_c7 = st.columns(3)
+            sel_pay = f_c5.selectbox("Dòng tiền", ["Tất cả dòng tiền", "Thực nhận (Đã TT)", "Chờ nhận (Công nợ)"], key="dash_pay")
+            sel_dash_ost = f_c6.multiselect("Tiến độ giao hàng", ["Gửi kho", "Đang giao", "Đã giao"], default=[], placeholder="Tất cả tiến độ", key="dash_ost")
+            sel_dash_pst = f_c7.multiselect("Trạng thái TT & VAT", PAYMENT_STATUSES, default=[], placeholder="Tất cả trạng thái TT", key="dash_pst")
 
         # 2. XỬ LÝ LỌC DỮ LIỆU
         filtered_df = valid_orders.copy()
+        if sel_dash_ost and not filtered_df.empty:
+            filtered_df = filtered_df[filtered_df["Trang_thai_Don"].isin(sel_dash_ost)]
+        if sel_dash_pst and not filtered_df.empty:
+            filtered_df = filtered_df[filtered_df["Trang_thai_TT"].isin(sel_dash_pst)]
 
         # Lọc theo thời gian
         if sel_time != "Tất cả thời gian":
@@ -2109,7 +2143,7 @@ elif nav == "📊 Dashboard":
                 "Tổng sản lượng xuất kho": ncc_summary["Tong_xuat_kho"],
                 "Doanh thu sau CK (VNĐ)": ncc_summary["Doanh_thu"]
             })
-            ncc_excel_key = f"ncc_{sel_time}_{sel_dm}_{sel_sale}_{sel_npp}_{sel_pay}_{len(exp_ncc_df)}"
+            ncc_excel_key = f"ncc_{sel_time}_{sel_dm}_{sel_sale}_{sel_npp}_{sel_pay}_{sel_dash_ost}_{sel_dash_pst}_{len(exp_ncc_df)}"
             if st.session_state.get("ncc_excel_key") != ncc_excel_key:
                 if st.button("📊 Tạo file Excel đối chiếu NCC & Kho", key="btn_prep_ncc_excel", use_container_width=True):
                     b_ncc, m_ncc, ext_ncc = export_df_to_excel({"Doi_chieu_san_luong_NCC": exp_ncc_df})
@@ -2210,4 +2244,41 @@ elif nav == "👥 Khách hàng":
     banner("Danh sách khách hàng")
     cols = [c for c in ["Ma_KH", "Ten_NPP", "Sale_phu_trach", "Khu_vuc", "Trang_thai"] if c in khach_hang_df.columns]
     show = khach_hang_df[cols].dropna(subset=["Ten_NPP"]).copy() if "Ten_NPP" in khach_hang_df.columns else khach_hang_df.copy()
+
+    # Map mã Sale sang tên Sale để lọc dễ nhìn
+    nv_name_map = {}
+    if not nhan_vien_df.empty and "Ma_NV" in nhan_vien_df.columns and "Ten_NV" in nhan_vien_df.columns:
+        nv_name_map = {str(r["Ma_NV"]).strip(): safe_str(r["Ten_NV"]) for _, r in nhan_vien_df.iterrows()}
+
+    with st.container(border=True):
+        kc1, kc2, kc3, kc4 = st.columns(4)
+        kh_q = kc1.text_input("Tìm kiếm khách hàng", "", placeholder="Nhập mã KH, tên NPP...", key="f_kh_q")
+
+        sale_vals_raw = sorted([str(x).strip() for x in show["Sale_phu_trach"].dropna().unique() if str(x).strip()]) if "Sale_phu_trach" in show.columns else []
+        sale_disp_opts = ["Tất cả"] + [f"{s} - {nv_name_map[s]}" if s in nv_name_map and nv_name_map[s] else s for s in sale_vals_raw]
+        sel_kh_sale = kc2.selectbox("Sale phụ trách", sale_disp_opts, key="f_kh_sale")
+
+        kv_opts = ["Tất cả"] + sorted([str(x).strip() for x in show["Khu_vuc"].dropna().unique() if str(x).strip()]) if "Khu_vuc" in show.columns else ["Tất cả"]
+        sel_kh_kv = kc3.selectbox("Khu vực", kv_opts, key="f_kh_kv")
+
+        tt_opts = ["Tất cả"] + sorted([str(x).strip() for x in show["Trang_thai"].dropna().unique() if str(x).strip()]) if "Trang_thai" in show.columns else ["Tất cả"]
+        sel_kh_tt = kc4.selectbox("Trạng thái", tt_opts, key="f_kh_tt")
+
+    total_kh_all = len(show)
+    if kh_q.strip() and not show.empty:
+        q_k = kh_q.strip().lower()
+        m_k = pd.Series(False, index=show.index)
+        for col_s in ["Ma_KH", "Ten_NPP", "Khu_vuc"]:
+            if col_s in show.columns:
+                m_k = m_k | show[col_s].astype(str).str.lower().str.contains(q_k, na=False)
+        show = show[m_k]
+    if sel_kh_sale != "Tất cả" and "Sale_phu_trach" in show.columns:
+        ma_sale_sel = sel_kh_sale.split(" - ")[0].strip()
+        show = show[show["Sale_phu_trach"].astype(str).str.strip() == ma_sale_sel]
+    if sel_kh_kv != "Tất cả" and "Khu_vuc" in show.columns:
+        show = show[show["Khu_vuc"].astype(str).str.strip() == sel_kh_kv]
+    if sel_kh_tt != "Tất cả" and "Trang_thai" in show.columns:
+        show = show[show["Trang_thai"].astype(str).str.strip() == sel_kh_tt]
+
+    st.caption(f"Đang hiển thị **{len(show)}/{total_kh_all}** khách hàng (NPP).")
     st.dataframe(show, hide_index=True, use_container_width=True)
