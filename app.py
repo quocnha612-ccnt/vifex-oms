@@ -31,7 +31,7 @@ try:
 except Exception:
     fav_icon = "📦"
 
-st.set_page_config(page_title="VIFEX - Quản lý đơn hàng", page_icon=fav_icon, layout="wide")
+st.set_page_config(page_title="VIFEX OMS - Quản lý đơn hàng", page_icon=fav_icon, layout="wide", initial_sidebar_state="expanded")
 
 SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
@@ -304,224 +304,346 @@ def get_qr_bank_image():
 
 st.markdown("""
 <style>
-/* === VIFEX MODERN SAAS / CRM THEME (XANH LÁ #15503F • ĐỎ #D92B2B • TRẮNG #FFFFFF) === */
+/* === VIFEX MODERN SAAS / CRM WORKSPACE (XANH LÁ #15503F • ĐỎ #D92B2B • TRẮNG #FFFFFF) === */
 :root {
-    --vifex-green: #15503F;
-    --vifex-green-dark: #0E3B2E;
-    --vifex-green-soft: #EBF4F0;
-    --vifex-red: #D92B2B;
-    --vifex-red-soft: #FEF2F2;
-    --vifex-bg: #F4F6F9;
-    --vifex-card: #FFFFFF;
-    --vifex-border: #E6EBF0;
-    --vifex-text: #111827;
-    --vifex-muted: #6B7280;
+    --v-green: #15503F;
+    --v-green-dark: #0E3B2E;
+    --v-green-soft: #EBF4F0;
+    --v-red: #D92B2B;
+    --v-red-soft: #FEF2F2;
+    --v-bg: #F4F6F9;
+    --v-card: #FFFFFF;
+    --v-border: #E8ECF2;
+    --v-text: #0F172A;
+    --v-muted: #64748B;
 }
 
 .stApp {
-    background-color: var(--vifex-bg) !important;
-    color: var(--vifex-text) !important;
+    background-color: var(--v-bg) !important;
+    color: var(--v-text) !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 header[data-testid="stHeader"] {
-    background-color: rgba(244, 246, 249, 0.85) !important;
-    backdrop-filter: blur(8px) !important;
+    background-color: transparent !important;
     z-index: 1 !important;
 }
 
 .block-container {
-    max-width: 1120px !important;
+    max-width: 1260px !important;
     padding-top: 2.2rem !important;
+    padding-left: 1.8rem !important;
+    padding-right: 1.8rem !important;
     padding-bottom: 2.5rem !important;
-    margin: 0 auto !important;
 }
 
-/* Mật độ hiển thị gọn gàng, khoa học */
-div[data-testid="stVerticalBlock"] { gap: 0.55rem !important; }
+/* === LEFT SIDEBAR (PHONG CÁCH FLOWMAIL / SAAS HIỆN ĐẠI) === */
+section[data-testid="stSidebar"] {
+    background-color: #FFFFFF !important;
+    border-right: 1px solid var(--v-border) !important;
+    min-width: 235px !important;
+    max-width: 250px !important;
+}
+section[data-testid="stSidebar"] > div:first-child {
+    padding-top: 1.2rem !important;
+    padding-left: 0.9rem !important;
+    padding-right: 0.9rem !important;
+}
+.sb-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 6px 14px 6px;
+    border-bottom: 1px solid var(--v-border);
+    margin-bottom: 12px;
+}
+.sb-brand-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--v-green-soft);
+    border: 1px solid #C6DDD4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+}
+.sb-brand-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.sb-brand-title { font-size: 16px; font-weight: 800; color: var(--v-green); line-height: 1.1; }
+.sb-brand-sub { font-size: 11px; color: var(--v-muted); font-weight: 500; margin-top: 2px; }
+
+section[data-testid="stSidebar"] button[kind="secondary"] {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #475569 !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    justify-content: flex-start !important;
+    padding: 8px 12px !important;
+    box-shadow: none !important;
+}
+section[data-testid="stSidebar"] button[kind="secondary"]:hover {
+    background: #F8FAFC !important;
+    color: var(--v-green) !important;
+}
+section[data-testid="stSidebar"] button[kind="primary"] {
+    background: var(--v-green-soft) !important;
+    border: 1px solid #C6DDD4 !important;
+    border-left: 4px solid var(--v-green) !important;
+    color: var(--v-green) !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    justify-content: flex-start !important;
+    padding: 8px 12px !important;
+    box-shadow: none !important;
+}
+.sb-user-card {
+    margin-top: 18px;
+    padding: 10px 12px;
+    background: #F8FAFC;
+    border: 1px solid var(--v-border);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.sb-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--v-green);
+    color: #FFFFFF;
+    font-weight: 800;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.sb-user-name { font-size: 13px; font-weight: 700; color: #0F172A; line-height: 1.2; }
+.sb-user-role { font-size: 11px; color: var(--v-muted); }
+
+/* === TOP WORKSPACE HEADER (PHONG CÁCH SAAS SẠCH SẼ) === */
+.saas-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding: 4px 2px;
+}
+.saas-page-title {
+    font-size: 24px;
+    font-weight: 800;
+    color: #0F172A;
+    letter-spacing: -0.4px;
+    line-height: 1.2;
+}
+.saas-page-sub {
+    font-size: 13px;
+    color: var(--v-muted);
+    margin-top: 3px;
+}
+.saas-brand-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--v-red);
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+/* Mật độ hiển thị gọn gàng */
+div[data-testid="stVerticalBlock"] { gap: 0.6rem !important; }
 div[data-testid="stWidgetLabel"] { margin-bottom: 3px !important; min-height: unset !important; }
 div[data-testid="stWidgetLabel"] p { font-size: 12.5px !important; font-weight: 600 !important; color: #374151 !important; }
 
-/* Thẻ nội dung trắng nổi kiểu SaaS */
+/* Thẻ trắng Bento Card kiểu SaaS */
 div[data-testid="stVerticalBlockBorderWrapper"] {
     margin-bottom: 8px !important;
-    border-radius: 14px !important;
-    background: var(--vifex-card) !important;
-    border: 1px solid var(--vifex-border) !important;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.035) !important;
-    padding: 12px 16px !important;
+    border-radius: 16px !important;
+    background: var(--v-card) !important;
+    border: 1px solid var(--v-border) !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
+    padding: 14px 18px !important;
 }
 
-/* Thanh điều hướng Top Bar hiện đại */
-div[class*="st-key-vifex_nav"] {
-    background: #FFFFFF !important;
-    border: 1px solid var(--vifex-border) !important;
-    border-radius: 14px !important;
-    padding: 8px 10px !important;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
-    margin-bottom: 6px !important;
-}
-div[class*="st-key-vifex_nav"] button[kind="secondary"] {
-    background: #F8FAFC !important;
-    color: #334155 !important;
-    border: 1px solid #E2E8F0 !important;
-    border-radius: 10px !important;
-    font-weight: 600 !important;
-    transition: all 0.15s ease !important;
-}
-div[class*="st-key-vifex_nav"] button[kind="secondary"]:hover {
-    background: var(--vifex-green-soft) !important;
-    color: var(--vifex-green) !important;
-    border-color: #B7D8CA !important;
-}
-div[class*="st-key-vifex_nav"] button[kind="primary"] {
-    background: var(--vifex-green) !important;
-    color: #FFFFFF !important;
-    border: 1px solid var(--vifex-green) !important;
-    border-radius: 10px !important;
-    font-weight: 700 !important;
-    box-shadow: 0 2px 6px rgba(21, 80, 63, 0.25) !important;
-}
-
-/* Đồng bộ màu nút bấm toàn hệ thống theo nhận diện Xanh lá - Đỏ - Trắng */
+/* Nút bấm toàn hệ thống: Xanh lá VIFEX & Đỏ nhấn */
 button[kind="primary"] {
-    background-color: var(--vifex-green) !important;
-    border-color: var(--vifex-green) !important;
+    background-color: var(--v-green) !important;
+    border-color: var(--v-green) !important;
     color: #FFFFFF !important;
     border-radius: 10px !important;
     font-weight: 600 !important;
 }
 button[kind="primary"]:hover {
-    background-color: var(--vifex-green-dark) !important;
-    border-color: var(--vifex-green-dark) !important;
+    background-color: var(--v-green-dark) !important;
+    border-color: var(--v-green-dark) !important;
 }
 button[kind="secondary"] {
     background-color: #FFFFFF !important;
     border: 1px solid #DCE3EA !important;
-    color: #1F2937 !important;
+    color: #1E293B !important;
     border-radius: 10px !important;
     font-weight: 600 !important;
 }
 button[kind="secondary"]:hover {
-    border-color: var(--vifex-green) !important;
-    color: var(--vifex-green) !important;
-    background-color: var(--vifex-green-soft) !important;
+    border-color: var(--v-green) !important;
+    color: var(--v-green) !important;
+    background-color: var(--v-green-soft) !important;
 }
-
-/* Nút chốt tạo đơn hàng nhấn màu Đỏ thương hiệu */
-div[class*="st-key-btn_submit_order"] button {
-    min-height: 46px !important;
+div[class*="st-key-btn_submit_order"] button,
+div[class*="st-key-btn_header_new_order"] button {
+    min-height: 42px !important;
     font-weight: 700 !important;
-    background-color: var(--vifex-red) !important;
-    border-color: var(--vifex-red) !important;
+    background-color: var(--v-red) !important;
+    border-color: var(--v-red) !important;
     color: #FFFFFF !important;
+    border-radius: 10px !important;
     box-shadow: 0 3px 10px rgba(217, 43, 43, 0.22) !important;
 }
-div[class*="st-key-btn_submit_order"] button:hover {
+div[class*="st-key-btn_submit_order"] button:hover,
+div[class*="st-key-btn_header_new_order"] button:hover {
     background-color: #B91C1C !important;
     border-color: #B91C1C !important;
 }
 
-/* Input, Selectbox, Expander, Dataframe sạch sẽ kiểu SaaS */
+/* Input, Selectbox, Expander, Dataframe */
 div[data-baseweb="select"] > div,
 div[data-baseweb="input"] > div,
 div[data-baseweb="base-input"] {
-    border-radius: 9px !important;
-    background-color: #F9FAFB !important;
+    border-radius: 10px !important;
+    background-color: #F8FAFC !important;
     border-color: #E2E8F0 !important;
 }
 div[data-testid="stExpander"] {
     background: #FFFFFF !important;
-    border: 1px solid var(--vifex-border) !important;
-    border-radius: 14px !important;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03) !important;
+    border: 1px solid var(--v-border) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
     overflow: hidden !important;
 }
 div[data-testid="stDataFrame"] {
-    border: 1px solid var(--vifex-border) !important;
+    border: 1px solid var(--v-border) !important;
     border-radius: 12px !important;
     overflow: hidden !important;
     background: #FFFFFF !important;
 }
 
-/* Banner đầu trang phong cách Dashboard hiện đại */
-.vifex-banner {
-    background: linear-gradient(135deg, #15503F 0%, #1B644F 65%, #124335 100%);
-    color: #FFFFFF;
-    padding: 16px 22px;
+/* === SAAS KPI CARD (4 CỘT ĐẦU TRANG KIỂU FLOWMAIL) === */
+.kpi-saas-card {
+    background: #FFFFFF;
+    border: 1px solid var(--v-border);
     border-radius: 16px;
-    margin-bottom: 8px;
+    padding: 14px 16px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    height: 100%;
+}
+.kpi-saas-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--v-muted);
+    margin-bottom: 10px;
+}
+.kpi-saas-bottom {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+.kpi-saas-val {
+    font-size: 24px;
+    font-weight: 800;
+    color: #0F172A;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+}
+.kpi-pill-green {
+    background: #EBF4F0;
+    color: #15503F;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.kpi-pill-red {
+    background: #FEF2F2;
+    color: #D92B2B;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+/* === PROGRESS BAR & ALERT PANEL (KIỂU ẢNH MẪU 1 & 2) === */
+.prog-row { margin-bottom: 12px; }
+.prog-head {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    box-shadow: 0 6px 18px rgba(21, 80, 63, 0.16);
-    border-bottom: 3px solid #D92B2B;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 5px;
 }
-.vifex-banner .brand-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 1.2px;
-    background: rgba(255, 255, 255, 0.14);
-    padding: 3px 10px;
+.prog-track {
+    width: 100%;
+    height: 8px;
+    background: #EEF2F6;
     border-radius: 999px;
+    overflow: hidden;
 }
-.vifex-banner .brand-tag::before {
-    content: "";
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    background: #EF4444;
-    border-radius: 50%;
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35);
+.prog-fill { height: 100%; border-radius: 999px; }
+.alert-box-red {
+    background: linear-gradient(90deg, #FEF2F2 0%, #FFF5F5 100%);
+    border: 1px solid #FECACA;
+    border-left: 4px solid var(--v-red);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: #991B1B;
+    line-height: 1.45;
 }
-.vifex-banner .sub-title {
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.85);
-    margin-top: 6px;
-}
-.vifex-banner .main-title {
-    font-size: 22px;
-    font-weight: 800;
-    margin-top: 3px;
-    letter-spacing: -0.2px;
-}
-.vifex-banner-logo {
-    background: #FFFFFF;
-    width: 58px;
-    height: 58px;
-    border-radius: 14px;
-    padding: 6px;
+
+/* === THẺ LỌC TRẠNG THÁI (NỀN TRẮNG + DẢI MÀU ĐẦU THẺ KIỂU CRM) === */
+.card-wrapper {
+    background: #FFFFFF !important;
+    border-radius: 12px !important;
+    padding: 10px 12px !important;
+    min-height: 66px;
     display: flex;
-    align-items: center;
+    flex-direction: column;
     justify-content: center;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
 }
-.vifex-banner-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.card-num { font-size: 22px; font-weight: 800; line-height: 1.1; }
+.card-title { font-size: 11.5px; font-weight: 600; color: #475569; margin-top: 4px; }
+div[class*="st-key-btn_filter_"] { margin-top: -68px; opacity: 0; }
+div[class*="st-key-btn_filter_"] button { height: 66px !important; width: 100% !important; }
 
-/* Thẻ đơn hàng gọn gàng */
-.order-code-compact { font-weight: 800; font-size: 15.5px; color: #0F172A; letter-spacing: -0.2px; }
+/* Các thành phần giữ nguyên chức năng */
+.order-code-compact { font-weight: 800; font-size: 15px; color: #0F172A; }
 .order-cust-compact { font-size: 13px; color: #475569; margin: 2px 0 4px 0; }
-.order-value-compact { font-weight: 800; color: var(--vifex-green); font-size: 15.5px; }
+.order-value-compact { font-weight: 800; color: var(--v-green); font-size: 15px; }
 .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; text-align: center; }
-
-/* Thẻ chỉ số SaaS: nền trắng sạch, viền nhấn trên, bóng nhẹ */
 .metric-box {
     background: #FFFFFF;
-    border: 1px solid var(--vifex-border);
-    border-top: 3.5px solid var(--vifex-green);
+    border: 1px solid var(--v-border);
+    border-top: 3.5px solid var(--v-green);
     border-radius: 14px;
     padding: 12px 16px;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.035);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
 }
-.metric-label { font-size: 12px; color: #64748B; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+.metric-label { font-size: 12px; color: #64748B; font-weight: 600; text-transform: uppercase; }
 .metric-value { font-size: 21px; font-weight: 800; margin-top: 4px; }
-
 .quick-order-card {
     background-color: #F8FAF9;
     border: 1px solid #DCE9E3;
-    border-left: 4px solid var(--vifex-green);
+    border-left: 4px solid var(--v-green);
     border-radius: 10px;
     padding: 12px 16px;
     font-size: 13.5px;
@@ -529,24 +651,19 @@ div[data-testid="stDataFrame"] {
     margin-bottom: 6px;
 }
 .quick-order-card .label { font-weight: 700; color: #1E293B; min-width: 105px; display: inline-block; }
-
-.order-item-box { background-color: #FFFFFF; border: 1px solid var(--vifex-border); border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; }
-.order-item-title { font-size: 13px; font-weight: 700; color: var(--vifex-green); }
-
 .sale-pill {
-    background-color: var(--vifex-green-soft);
+    background-color: var(--v-green-soft);
     border: 1px solid #C6DDD4;
-    border-radius: 9px;
+    border-radius: 10px;
     padding: 0 12px;
     height: 40px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     font-size: 13px;
-    color: var(--vifex-green);
+    color: var(--v-green);
     margin-top: 22px;
 }
-
 .sp-flex-card {
     display: flex;
     align-items: center;
@@ -572,68 +689,26 @@ div[data-testid="stDataFrame"] {
 }
 .sp-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .sp-meta { font-size: 12.5px; color: #475569; line-height: 1.45; }
-
 .order-live-total-card {
     background-color: #FFFFFF;
-    border: 1.5px solid var(--vifex-green);
-    border-left: 5px solid var(--vifex-red);
+    border: 1.5px solid var(--v-green);
+    border-left: 5px solid var(--v-red);
     border-radius: 10px;
     padding: 8px 14px;
     min-height: 46px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
 }
-.order-live-total-title { font-size: 13px; font-weight: 700; color: var(--vifex-green); }
-.order-live-total-value { font-size: 20px; font-weight: 800; color: var(--vifex-red); }
+.order-live-total-title { font-size: 13px; font-weight: 700; color: var(--v-green); }
+.order-live-total-value { font-size: 20px; font-weight: 800; color: var(--v-red); }
 
-/* Thẻ lọc trạng thái (Home) & KPI (Dashboard) kiểu SaaS nền trắng + bóng nhẹ */
-.card-wrapper {
-    background: #FFFFFF !important;
-    border-radius: 14px !important;
-    padding: 10px 14px !important;
-    min-height: 70px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-.card-num { font-size: 24px; font-weight: 800; line-height: 1.1; letter-spacing: -0.3px; }
-.card-title { font-size: 12px; font-weight: 600; color: #475569; margin-top: 4px; }
-div[class*="st-key-btn_filter_"] { margin-top: -72px; opacity: 0; }
-div[class*="st-key-btn_filter_"] button { height: 70px !important; width: 100% !important; }
-
-/* Tối ưu giao diện dạng lưới gọn gàng trên màn hình điện thoại (Mobile Responsive) */
+/* Mobile Responsive */
 @media (max-width: 640px) {
     .block-container {
-        padding-top: 2.2rem !important;
-        padding-left: 0.7rem !important;
-        padding-right: 0.7rem !important;
-    }
-    div[class*="st-key-vifex_nav"] {
-        padding: 6px !important;
-    }
-    div[class*="st-key-vifex_nav"] div[data-testid="stHorizontalBlock"] {
-        display: grid !important;
-        grid-template-columns: repeat(3, 1fr) !important;
-        gap: 6px !important;
-    }
-    div[class*="st-key-vifex_nav"] div[data-testid="stColumn"] {
-        width: 100% !important;
-        min-width: 0 !important;
-    }
-    div[class*="st-key-vifex_nav"] button {
-        padding: 6px 4px !important;
-        font-size: 12.5px !important;
-        min-height: 38px !important;
-    }
-    div[class*="st-key-vifex_nav"] button p {
-        font-size: 12.5px !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
+        padding-top: 3.4rem !important;
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
     }
     div[class*="st-key-home_order_grid"] div[data-testid="stHorizontalBlock"],
     div[class*="st-key-home_pay_grid_1"] div[data-testid="stHorizontalBlock"],
@@ -648,28 +723,38 @@ div[class*="st-key-btn_filter_"] button { height: 70px !important; width: 100% !
         width: 100% !important;
         min-width: 0 !important;
     }
-    .card-wrapper {
-        padding: 8px 10px !important;
-        min-height: 60px !important;
-    }
-    .card-num { font-size: 20px !important; }
-    .card-title { font-size: 11.5px !important; }
-    div[class*="st-key-btn_filter_"] { margin-top: -62px !important; }
-    div[class*="st-key-btn_filter_"] button { height: 60px !important; }
-    .vifex-banner { padding: 12px 14px !important; }
-    .vifex-banner .main-title { font-size: 18px !important; }
-    .vifex-banner-logo { width: 48px !important; height: 48px !important; }
+    .saas-page-title { font-size: 19px !important; }
     .sale-pill { margin-top: 4px !important; }
 }
 </style>
 """, unsafe_allow_html=True)
 
-def banner(title, subtitle=None, highlight_text=None):
-    sub_html = f'<div class="sub-title">{subtitle}</div>' if subtitle else ""
+def banner(title, subtitle=None, highlight_text=None, show_new_btn=False):
     main_text = highlight_text if highlight_text else title
-    logo_b64 = get_logo_base64()
-    logo_html = f'<div class="vifex-banner-logo"><img src="data:image/png;base64,{logo_b64}" /></div>' if logo_b64 else '<div class="vifex-banner-logo" style="font-weight:800;color:#15503F;">VIFEX</div>'
-    st.markdown(f'<div class="vifex-banner"><div><div class="brand-tag">VIFEX</div>{sub_html}<div class="main-title">{main_text}</div></div>{logo_html}</div>', unsafe_allow_html=True)
+    sub_text = subtitle if subtitle else "Hệ thống quản lý vận hành & phân phối VIFEX"
+    if show_new_btn:
+        ch_l, ch_r = st.columns([3.2, 1.1])
+        ch_l.markdown(
+            f'<div class="saas-page-header"><div>'
+            f'<div class="saas-page-title"><span class="saas-brand-dot"></span>{main_text}</div>'
+            f'<div class="saas-page-sub">{sub_text}</div>'
+            f'</div></div>',
+            unsafe_allow_html=True
+        )
+        with ch_r:
+            st.write("")
+            with st.container(key="btn_header_new_order"):
+                if st.button("➕ Tạo đơn mới", key="top_cta_new", use_container_width=True):
+                    st.session_state.nav = "➕ Lên đơn"
+                    st.rerun()
+    else:
+        st.markdown(
+            f'<div class="saas-page-header"><div>'
+            f'<div class="saas-page-title"><span class="saas-brand-dot"></span>{main_text}</div>'
+            f'<div class="saas-page-sub">{sub_text}</div>'
+            f'</div></div>',
+            unsafe_allow_html=True
+        )
 
 def order_status_badge_html(status):
     s = safe_str(status).lower()
@@ -1162,14 +1247,33 @@ if "home_filter_value" not in st.session_state: st.session_state.home_filter_val
 NAV_OPTIONS = ["Trang chủ", "Đơn hàng", "Lên đơn", "Lương Sale", "Dashboard", "Khách hàng"]
 NAV_ICONS = {"Trang chủ": "🏠", "Đơn hàng": "📦", "Lên đơn": "➕", "Lương Sale": "💰", "Dashboard": "📊", "Khách hàng": "👥"}
 
-with st.container(key="vifex_nav"):
-    r1, r2 = st.columns(3), st.columns(3)
-    for idx, opt in enumerate(NAV_OPTIONS[:3]):
-        if r1[idx].button(f"{NAV_ICONS[opt]} {opt}", key=f"nav_{opt}", type="primary" if st.session_state.nav == f"{NAV_ICONS[opt]} {opt}" else "secondary", use_container_width=True):
-            st.session_state.nav = f"{NAV_ICONS[opt]} {opt}"; st.rerun()
-    for idx, opt in enumerate(NAV_OPTIONS[3:]):
-        if r2[idx].button(f"{NAV_ICONS[opt]} {opt}", key=f"nav_{opt}", type="primary" if st.session_state.nav == f"{NAV_ICONS[opt]} {opt}" else "secondary", use_container_width=True):
-            st.session_state.nav = f"{NAV_ICONS[opt]} {opt}"; st.rerun()
+with st.sidebar:
+    _logo_b64 = get_logo_base64()
+    _logo_el = f'<img src="data:image/png;base64,{_logo_b64}" />' if _logo_b64 else '<span style="font-weight:800;color:#15503F;">V</span>'
+    st.markdown(
+        f'<div class="sb-brand">'
+        f'<div class="sb-brand-logo">{_logo_el}</div>'
+        f'<div><div class="sb-brand-title">VIFEX OMS</div><div class="sb-brand-sub">Quản lý đơn hàng</div></div>'
+        f'</div>',
+        unsafe_allow_html=True
+    )
+    for opt in NAV_OPTIONS:
+        label = f"{NAV_ICONS[opt]}  {opt}"
+        is_active = (st.session_state.nav == f"{NAV_ICONS[opt]} {opt}")
+        if st.button(label, key=f"nav_{opt}", type="primary" if is_active else "secondary", use_container_width=True):
+            st.session_state.nav = f"{NAV_ICONS[opt]} {opt}"
+            st.rerun()
+    st.markdown("---")
+    if st.button("🔄  Làm mới dữ liệu", key="sb_refresh_btn", type="secondary", use_container_width=True):
+        refresh()
+        st.rerun()
+    st.markdown(
+        '<div class="sb-user-card">'
+        '<div class="sb-avatar">C</div>'
+        '<div><div class="sb-user-name">Coco</div><div class="sb-user-role">Quản trị vận hành</div></div>'
+        '</div>',
+        unsafe_allow_html=True
+    )
 
 nav = st.session_state.nav
 
@@ -1266,67 +1370,114 @@ def render_order_detail_inline(ma_don):
 
 if nav == "🏠 Trang chủ":
     pending_delivery = don_hang_df[don_hang_df["Trang_thai_Don"].isin(["Lên đơn", "Gửi kho", "Đang giao"])] if not don_hang_df.empty else pd.DataFrame()
-    banner("Trang chủ", subtitle="Xin chào, Coco", highlight_text=f"{len(pending_delivery)} đơn đang vận hành")
+    banner("Xin chào, Coco!", subtitle=f"Tổng quan vận hành hôm nay • Hiện có {len(pending_delivery)} đơn đang xử lý", highlight_text="Xin chào, Coco!", show_new_btn=True)
 
     if don_hang_df.empty:
         st.info("Chưa có đơn hàng nào.")
     else:
         counts_order = don_hang_df["Trang_thai_Don"].value_counts()
         counts_pay = don_hang_df["Trang_thai_TT"].value_counts()
+        tot_orders_all = len(don_hang_df)
+        cnt_done = int(counts_order.get("Đã giao", 0))
+        cnt_ops = len(pending_delivery)
+        cnt_unpaid = int(counts_pay.get("Chưa thanh toán", 0)) + int(counts_pay.get("Chưa TT - Nháp", 0)) + int(counts_pay.get("Chưa TT - Đã VAT", 0))
+        cnt_paid = max(0, tot_orders_all - cnt_unpaid)
+        pct_done = int(round((cnt_done / tot_orders_all) * 100)) if tot_orders_all else 0
+        pct_paid = int(round((cnt_paid / tot_orders_all) * 100)) if tot_orders_all else 0
+        pct_unpaid = int(round((cnt_unpaid / tot_orders_all) * 100)) if tot_orders_all else 0
 
-        st.markdown("<div style='font-size:13px;font-weight:700;color:#15503F;margin-bottom:6px;'>📦 TIẾN ĐỘ VẬN HÀNH ĐƠN HÀNG (Nhấn ô để lọc danh sách)</div>", unsafe_allow_html=True)
-        with st.container(key="home_order_grid"):
-            c1, c2, c3, c4 = st.columns(4)
-            for name, cnt, bg, bdr, num, col_o in [
-                ("Lên đơn", int(counts_order.get('Lên đơn', 0)), "#EEF6FF", "#B9D7FE", "#1D4ED8", c1),
-                ("Gửi kho", int(counts_order.get('Gửi kho', 0)), "#F5EEFF", "#E0CFFE", "#7C3AED", c2),
-                ("Đang giao", int(counts_order.get('Đang giao', 0)), "#FFF6DA", "#FDE08B", "#D97706", c3),
-                ("Đã giao", int(counts_order.get('Đã giao', 0)), "#E6F4EA", "#BBE1C7", "#065F46", c4)
-            ]:
-                act = (st.session_state.home_filter_category == "order" and st.session_state.home_filter_value == name)
-                with col_o:
-                    st.markdown(f'<div class="card-wrapper" style="background:#FFFFFF;border:{2 if act else 1}px solid {num if act else bdr};border-top:3.5px solid {num};"><div class="card-num" style="color:{num};">{cnt}</div><div class="card-title">{name}{" ✔️" if act else ""}</div></div>', unsafe_allow_html=True)
-                    with st.container(key=f"btn_filter_order_{name}"):
-                        if st.button(name, key=f"btn_act_o_{name}", use_container_width=True):
-                            st.session_state.home_filter_category = None if act else "order"
-                            st.session_state.home_filter_value = None if act else name
-                            st.session_state.selected_order = None; st.rerun()
+        # HÀNG 1: 4 THẺ KPI CHUẨN SAAS (KIỂU FLOWMAIL)
+        hk1, hk2, hk3, hk4 = st.columns(4)
+        hk1.markdown(
+            f'<div class="kpi-saas-card"><div class="kpi-saas-top"><span>📦 Tổng đơn hệ thống</span><span>•••</span></div>'
+            f'<div class="kpi-saas-bottom"><span class="kpi-saas-val">{tot_orders_all}</span><span class="kpi-pill-green">Tất cả</span></div></div>',
+            unsafe_allow_html=True
+        )
+        hk2.markdown(
+            f'<div class="kpi-saas-card"><div class="kpi-saas-top"><span>🚚 Đang vận hành</span><span>•••</span></div>'
+            f'<div class="kpi-saas-bottom"><span class="kpi-saas-val" style="color:#15503F;">{cnt_ops}</span><span class="kpi-pill-green">Đang xử lý</span></div></div>',
+            unsafe_allow_html=True
+        )
+        hk3.markdown(
+            f'<div class="kpi-saas-card"><div class="kpi-saas-top"><span>✅ Đã giao thành công</span><span>•••</span></div>'
+            f'<div class="kpi-saas-bottom"><span class="kpi-saas-val" style="color:#15503F;">{cnt_done}</span><span class="kpi-pill-green">{pct_done}%</span></div></div>',
+            unsafe_allow_html=True
+        )
+        hk4.markdown(
+            f'<div class="kpi-saas-card"><div class="kpi-saas-top"><span>💳 Chờ thanh toán</span><span>•••</span></div>'
+            f'<div class="kpi-saas-bottom"><span class="kpi-saas-val" style="color:#D92B2B;">{cnt_unpaid}</span><span class="kpi-pill-red">{pct_unpaid}% nợ</span></div></div>',
+            unsafe_allow_html=True
+        )
 
-        st.write("")
-        st.markdown("<div style='font-size:13px;font-weight:700;color:#15503F;margin-bottom:6px;'>💳 TIẾN ĐỘ THANH TOÁN & HÓA ĐƠN VAT (Nhấn ô để lọc danh sách)</div>", unsafe_allow_html=True)
-        with st.container(key="home_pay_grid_1"):
-            pr1 = st.columns(3)
-            for full, short, cnt, bg, bdr, num, col_o in [
-                ("Chưa thanh toán", "Chưa TT", int(counts_pay.get('Chưa thanh toán', 0)), "#FFEBEF", "#FECDD3", "#E11D48", pr1[0]),
-                ("Chưa TT - Nháp", "Chưa TT - Nháp", int(counts_pay.get('Chưa TT - Nháp', 0)), "#FFF1F2", "#FECDD3", "#BE123C", pr1[1]),
-                ("Chưa TT - Đã VAT", "Chưa TT - Đã VAT", int(counts_pay.get('Chưa TT - Đã VAT', 0)), "#FDF2F8", "#FBCFE8", "#DB2777", pr1[2])
-            ]:
-                act = (st.session_state.home_filter_category == "pay" and st.session_state.home_filter_value == full)
-                with col_o:
-                    st.markdown(f'<div class="card-wrapper" style="background:#FFFFFF;border:{2 if act else 1}px solid {num if act else bdr};border-top:3.5px solid {num};"><div class="card-num" style="color:{num};">{cnt}</div><div class="card-title">{short}{" ✔️" if act else ""}</div></div>', unsafe_allow_html=True)
-                    with st.container(key=f"btn_filter_pay_{short}"):
-                        if st.button(short, key=f"btn_act_p_{short}", use_container_width=True):
-                            st.session_state.home_filter_category = None if act else "pay"
-                            st.session_state.home_filter_value = None if act else full
-                            st.session_state.selected_order = None; st.rerun()
+        # HÀNG 2: BENTO GRID 2 CỘT (TRÁI 68%: LỌC VẬN HÀNH & THANH TOÁN | PHẢI 32%: TIẾN ĐỘ & CẢNH BÁO)
+        bento_l, bento_r = st.columns([2.2, 1.0])
+        with bento_l:
+            with st.container(border=True):
+                st.markdown("<div style='font-size:13.5px;font-weight:700;color:#0F172A;margin-bottom:6px;'>📦 Tiến độ vận hành đơn hàng <span style='font-weight:500;color:#64748B;font-size:12px;'>(Nhấn ô để lọc)</span></div>", unsafe_allow_html=True)
+                with st.container(key="home_order_grid"):
+                    c1, c2, c3, c4 = st.columns(4)
+                    for name, cnt, bg, bdr, num, col_o in [
+                        ("Lên đơn", int(counts_order.get('Lên đơn', 0)), "#EEF6FF", "#E2E8F0", "#1D4ED8", c1),
+                        ("Gửi kho", int(counts_order.get('Gửi kho', 0)), "#F5EEFF", "#E2E8F0", "#7C3AED", c2),
+                        ("Đang giao", int(counts_order.get('Đang giao', 0)), "#FFF6DA", "#E2E8F0", "#D97706", c3),
+                        ("Đã giao", int(counts_order.get('Đã giao', 0)), "#E6F4EA", "#E2E8F0", "#15503F", c4)
+                    ]:
+                        act = (st.session_state.home_filter_category == "order" and st.session_state.home_filter_value == name)
+                        with col_o:
+                            st.markdown(f'<div class="card-wrapper" style="background:#FFFFFF;border:{2 if act else 1}px solid {num if act else bdr};border-top:3.5px solid {num};"><div class="card-num" style="color:{num};">{cnt}</div><div class="card-title">{name}{" ✔️" if act else ""}</div></div>', unsafe_allow_html=True)
+                            with st.container(key=f"btn_filter_order_{name}"):
+                                if st.button(name, key=f"btn_act_o_{name}", use_container_width=True):
+                                    st.session_state.home_filter_category = None if act else "order"
+                                    st.session_state.home_filter_value = None if act else name
+                                    st.session_state.selected_order = None; st.rerun()
 
-        st.write("")
-        with st.container(key="home_pay_grid_2"):
-            pr2 = st.columns(4)
-            for full, short, cnt, bg, bdr, num, col_o in [
-                ("TT - Chưa VAT", "TT - Chưa VAT", int(counts_pay.get('TT - Chưa VAT', 0)), "#FEF3C7", "#FDE68A", "#D97706", pr2[0]),
-                ("TT - Nháp VAT", "TT - Nháp VAT", int(counts_pay.get('TT - Nháp VAT', 0)), "#FFF0E5", "#FED7AA", "#EA580C", pr2[1]),
-                ("TT - không VAT", "TT - không VAT", int(counts_pay.get('TT - không VAT', 0)), "#DCFAF4", "#99F6E4", "#0D9488", pr2[2]),
-                ("TT - Đã VAT", "TT - Đã VAT", int(counts_pay.get('TT - Đã VAT', 0)), "#E5F0EC", "#C4E3D7", "#2D6A4F", pr2[3])
-            ]:
-                act = (st.session_state.home_filter_category == "pay" and st.session_state.home_filter_value == full)
-                with col_o:
-                    st.markdown(f'<div class="card-wrapper" style="background:#FFFFFF;border:{2 if act else 1}px solid {num if act else bdr};border-top:3.5px solid {num};"><div class="card-num" style="color:{num};">{cnt}</div><div class="card-title">{short}{" ✔️" if act else ""}</div></div>', unsafe_allow_html=True)
-                    with st.container(key=f"btn_filter_pay_{short}"):
-                        if st.button(short, key=f"btn_act_p_{short}", use_container_width=True):
-                            st.session_state.home_filter_category = None if act else "pay"
-                            st.session_state.home_filter_value = None if act else full
-                            st.session_state.selected_order = None; st.rerun()
+                st.markdown("<div style='font-size:13.5px;font-weight:700;color:#0F172A;margin:10px 0 6px 0;'>💳 Tiến độ thanh toán & Hóa đơn VAT</div>", unsafe_allow_html=True)
+                with st.container(key="home_pay_grid_1"):
+                    pr1 = st.columns(3)
+                    for full, short, cnt, bg, bdr, num, col_o in [
+                        ("Chưa thanh toán", "Chưa TT", int(counts_pay.get('Chưa thanh toán', 0)), "#FFEBEF", "#E2E8F0", "#D92B2B", pr1[0]),
+                        ("Chưa TT - Nháp", "Chưa TT - Nháp", int(counts_pay.get('Chưa TT - Nháp', 0)), "#FFF1F2", "#E2E8F0", "#BE123C", pr1[1]),
+                        ("Chưa TT - Đã VAT", "Chưa TT - Đã VAT", int(counts_pay.get('Chưa TT - Đã VAT', 0)), "#FDF2F8", "#E2E8F0", "#DB2777", pr1[2])
+                    ]:
+                        act = (st.session_state.home_filter_category == "pay" and st.session_state.home_filter_value == full)
+                        with col_o:
+                            st.markdown(f'<div class="card-wrapper" style="background:#FFFFFF;border:{2 if act else 1}px solid {num if act else bdr};border-top:3.5px solid {num};"><div class="card-num" style="color:{num};">{cnt}</div><div class="card-title">{short}{" ✔️" if act else ""}</div></div>', unsafe_allow_html=True)
+                            with st.container(key=f"btn_filter_pay_{short}"):
+                                if st.button(short, key=f"btn_act_p_{short}", use_container_width=True):
+                                    st.session_state.home_filter_category = None if act else "pay"
+                                    st.session_state.home_filter_value = None if act else full
+                                    st.session_state.selected_order = None; st.rerun()
+
+                with st.container(key="home_pay_grid_2"):
+                    pr2 = st.columns(4)
+                    for full, short, cnt, bg, bdr, num, col_o in [
+                        ("TT - Chưa VAT", "TT - Chưa VAT", int(counts_pay.get('TT - Chưa VAT', 0)), "#FEF3C7", "#E2E8F0", "#D97706", pr2[0]),
+                        ("TT - Nháp VAT", "TT - Nháp VAT", int(counts_pay.get('TT - Nháp VAT', 0)), "#FFF0E5", "#E2E8F0", "#EA580C", pr2[1]),
+                        ("TT - không VAT", "TT - không VAT", int(counts_pay.get('TT - không VAT', 0)), "#DCFAF4", "#E2E8F0", "#0D9488", pr2[2]),
+                        ("TT - Đã VAT", "TT - Đã VAT", int(counts_pay.get('TT - Đã VAT', 0)), "#E5F0EC", "#E2E8F0", "#15503F", pr2[3])
+                    ]:
+                        act = (st.session_state.home_filter_category == "pay" and st.session_state.home_filter_value == full)
+                        with col_o:
+                            st.markdown(f'<div class="card-wrapper" style="background:#FFFFFF;border:{2 if act else 1}px solid {num if act else bdr};border-top:3.5px solid {num};"><div class="card-num" style="color:{num};">{cnt}</div><div class="card-title">{short}{" ✔️" if act else ""}</div></div>', unsafe_allow_html=True)
+                            with st.container(key=f"btn_filter_pay_{short}"):
+                                if st.button(short, key=f"btn_act_p_{short}", use_container_width=True):
+                                    st.session_state.home_filter_category = None if act else "pay"
+                                    st.session_state.home_filter_value = None if act else full
+                                    st.session_state.selected_order = None; st.rerun()
+
+        with bento_r:
+            with st.container(border=True):
+                st.markdown("<div style='font-size:13.5px;font-weight:700;color:#0F172A;margin-bottom:10px;'>🎯 Chỉ số hoàn tất & Cảnh báo</div>", unsafe_allow_html=True)
+                st.markdown(
+                    f'<div class="prog-row"><div class="prog-head"><span>Tỷ lệ giao thành công</span><span style="color:#15503F;">{pct_done}%</span></div>'
+                    f'<div class="prog-track"><div class="prog-fill" style="width:{pct_done}%;background:#15503F;"></div></div></div>'
+                    f'<div class="prog-row"><div class="prog-head"><span>Tỷ lệ đã thanh toán</span><span style="color:#0D9488;">{pct_paid}%</span></div>'
+                    f'<div class="prog-track"><div class="prog-fill" style="width:{pct_paid}%;background:#0D9488;"></div></div></div>'
+                    f'<div class="prog-row"><div class="prog-head"><span>Tỷ lệ công nợ chờ thu</span><span style="color:#D92B2B;">{pct_unpaid}%</span></div>'
+                    f'<div class="prog-track"><div class="prog-fill" style="width:{pct_unpaid}%;background:#D92B2B;"></div></div></div>'
+                    f'<div class="alert-box-red"><b>⚠️ Cần chú ý:</b> Hiện có <b>{int(counts_order.get("Lên đơn", 0)) + int(counts_order.get("Gửi kho", 0))}</b> đơn đang ở trạng thái <i>Lên đơn / Gửi kho</i> cần đẩy tiến độ xuất hàng.</div>',
+                    unsafe_allow_html=True
+                )
 
         st.write("")
         disp_df = don_hang_df.copy()
