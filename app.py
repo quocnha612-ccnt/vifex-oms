@@ -2256,20 +2256,42 @@ elif nav == "➕ Lên đơn":
                     thumb_inner = '📦'
                 meta_parts = [p for p in [f"Mã: <b>{ma_sp_cur}</b>" if ma_sp_cur else "", nhom_cur, f"ĐVT: {dvt_cur}" if dvt_cur else ""] if p]
                 meta_line = " • ".join(meta_parts)
+
+                sl_pre = float(st.session_state.get(f"sl_{v}_{i}", 0) or 0)
+                ck_pre = float(st.session_state.get(f"ck_{v}_{i}", 0) or 0)
+                raw_line_money = sl_pre * cur_price
+                after_ck_money = max(0.0, raw_line_money - ck_pre)
+                unit_after_ck = (after_ck_money / sl_pre) if sl_pre > 0 else cur_price
+
                 st.markdown(
-                    f'<div class="sp-flex-card">'
+                    f'<div class="sp-flex-card" style="justify-content:space-between;flex-wrap:wrap;">'
+                    f'<div style="display:flex;align-items:center;gap:10px;">'
                     f'<div class="sp-thumb">{thumb_inner}</div>'
-                    f'<div class="sp-meta">{meta_line}<br/>Đơn giá áp dụng: <b style="color:#15503F;font-size:14px;">{money(cur_price)}</b></div>'
+                    f'<div class="sp-meta">{meta_line}<br/>Đơn giá áp dụng: <b style="color:#15503F;font-size:13.5px;">{money(cur_price)}</b></div>'
+                    f'</div>'
+                    f'<div style="text-align:right;font-size:12px;line-height:1.45;color:#334155;">'
+                    f'<div>Giá sau chiết khấu: <b style="color:#D92B2B;font-size:13.5px;">{money(after_ck_money)}</b></div>'
+                    f'<div style="font-size:11px;color:#64748B;">Đơn giá sau CK: <b>{money(unit_after_ck)}</b> • Trước CK: {money(raw_line_money)}</div>'
+                    f'</div>'
                     f'</div>',
                     unsafe_allow_html=True
                 )
 
-                c1, c2, c3 = st.columns(3)
+                c1, c2, c3, c4 = st.columns([1.0, 1.0, 1.1, 1.1])
                 sl_dat = c1.number_input("SL đặt", min_value=0, value=0, key=f"sl_{v}_{i}")
                 tang = c2.number_input("Tặng", min_value=0.0, value=0.0, step=0.1, key=f"t_{v}_{i}")
                 chiet_khau = c3.number_input("CK (đ)", min_value=0, value=0, step=10000, key=f"ck_{v}_{i}")
-                if chiet_khau > 0: c3.caption(f"↳ {money(chiet_khau)}")
-                est_total += max(0.0, (float(sl_dat) * cur_price) - float(chiet_khau))
+                line_after_ck = max(0.0, (float(sl_dat) * cur_price) - float(chiet_khau))
+                c4.markdown(
+                    f'<div style="background:#EBF5F0;border:1px solid #C6DDD4;border-radius:8px;padding:4px 10px;height:36px;margin-top:20px;display:flex;align-items:center;justify-content:space-between;">'
+                    f'<span style="font-size:11.5px;font-weight:600;color:#15503F;">Sau CK:</span>'
+                    f'<b style="font-size:13.5px;color:#D92B2B;">{money(line_after_ck)}</b>'
+                    f'</div>',
+                    unsafe_allow_html=True
+                )
+                if chiet_khau > 0:
+                    c3.caption(f"↳ Giảm {money(chiet_khau)}")
+                est_total += line_after_ck
                 line_items.append((ten_sp, sl_dat, tang, chiet_khau))
 
         # Cụm chốt đơn gọn gàng: Tổng dự kiến bên trái | Nút Tạo đơn hàng bên phải
