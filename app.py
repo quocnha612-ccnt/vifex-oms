@@ -421,18 +421,18 @@ section[data-testid="stSidebar"] button[kind="primary"] {
 .sb-user-name { font-size: 13px; font-weight: 700; color: #0F172A; line-height: 1.2; }
 .sb-user-role { font-size: 11px; color: var(--v-muted); }
 
-/* === CĂN LỀ & KHOẢNG CÁCH CHUẨN === */
-div[data-testid="stVerticalBlock"] { gap: 0.65rem !important; }
-div[data-testid="stWidgetLabel"] { margin-bottom: 3px !important; min-height: unset !important; }
-div[data-testid="stWidgetLabel"] p { font-size: 12.5px !important; font-weight: 600 !important; color: #374151 !important; }
+/* === CĂN LỀ & KHOẢNG CÁCH TINH TẾ, GỌN GÀNG === */
+div[data-testid="stVerticalBlock"] { gap: 0.42rem !important; }
+div[data-testid="stWidgetLabel"] { margin-bottom: 2px !important; min-height: unset !important; }
+div[data-testid="stWidgetLabel"] p { font-size: 12px !important; font-weight: 600 !important; color: #374151 !important; }
 
 div[data-testid="stVerticalBlockBorderWrapper"] {
     margin-bottom: 0 !important;
-    border-radius: 16px !important;
+    border-radius: 12px !important;
     background: var(--v-card) !important;
     border: 1px solid var(--v-border) !important;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
-    padding: 16px 18px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025) !important;
+    padding: 10px 14px !important;
 }
 
 /* === HERO BANNER GLASSMORPHISM (PHONG CÁCH NEXABANK - MÀU VIFEX) === */
@@ -694,13 +694,16 @@ div[class*="st-key-p_tt_6"] button[kind="primary"] {
     box-shadow: 0 4px 12px rgba(21, 80, 63, 0.28) !important;
 }
 
-/* === NÚT BẤM CHUNG === */
+/* === NÚT BẤM CHUNG TINH GỌN === */
 button[kind="primary"] {
     background-color: var(--v-green) !important;
     border-color: var(--v-green) !important;
     color: #FFFFFF !important;
-    border-radius: 10px !important;
+    border-radius: 8px !important;
     font-weight: 600 !important;
+    font-size: 13px !important;
+    min-height: 34px !important;
+    padding: 4px 12px !important;
 }
 button[kind="primary"]:hover {
     background-color: var(--v-green-dark) !important;
@@ -710,8 +713,11 @@ button[kind="secondary"] {
     background-color: #FFFFFF !important;
     border: 1px solid #DCE3EA !important;
     color: #1E293B !important;
-    border-radius: 10px !important;
+    border-radius: 8px !important;
     font-weight: 600 !important;
+    font-size: 13px !important;
+    min-height: 34px !important;
+    padding: 4px 12px !important;
 }
 button[kind="secondary"]:hover {
     border-color: var(--v-green) !important;
@@ -789,15 +795,15 @@ div[data-testid="stDataFrame"] {
 }
 .nexa-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
 
-/* === DÒNG ĐƠN HÀNG PHẲNG SẠCH (GIỐNG TRANSACTIONS TRONG MẪU) === */
+/* === DÒNG ĐƠN HÀNG GỌN GÀNG, TINH TẾ === */
 .tx-row-divider {
     border-top: 1px solid #F1F5F9;
-    margin: 6px 0;
+    margin: 4px 0;
 }
-.order-code-compact { font-weight: 700; font-size: 14.5px; color: #0F172A; }
-.order-cust-compact { font-size: 12.5px; color: #64748B; }
-.order-value-compact { font-weight: 800; color: var(--v-green); font-size: 14.5px; }
-.badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; text-align: center; }
+.order-code-compact { font-weight: 700; font-size: 13.5px; color: #0F172A; line-height: 1.25; }
+.order-cust-compact { font-size: 12px; color: #64748B; line-height: 1.25; margin-top: 1px; }
+.order-value-compact { font-weight: 800; color: var(--v-green); font-size: 13.5px; line-height: 1.25; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; text-align: center; line-height: 1.3; }
 
 .metric-box {
     background: #FFFFFF;
@@ -835,18 +841,18 @@ div[data-testid="stDataFrame"] {
 .sp-flex-card {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     background: #F8FAFC;
     border: 1px solid #E2E8F0;
-    border-radius: 10px;
-    padding: 8px 12px;
+    border-radius: 8px;
+    padding: 6px 10px;
     margin: 2px 0 4px 0;
 }
 .sp-thumb {
-    width: 56px;
-    height: 56px;
-    min-width: 56px;
-    border-radius: 8px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    border-radius: 7px;
     border: 1px solid #E2E8F0;
     overflow: hidden;
     background: #FFFFFF;
@@ -1272,16 +1278,21 @@ def upload_vat_directly_to_drive(ma_don, ma_kh, uploaded_file):
         "mimeType": uploaded_file.type or "application/pdf",
         "base64Data": base64.b64encode(uploaded_file.getvalue()).decode()
     }
-    resp = requests.post(url, data=json.dumps(payload), headers={"Content-Type": "application/json"}, timeout=60).json()
+    r_http = requests.post(url, data=json.dumps(payload), headers={"Content-Type": "application/json"}, timeout=60)
+    r_http.raise_for_status()
+    resp = r_http.json()
     if resp.get("status") == "success":
         file_url = resp.get("fileUrl")
         ws = get_vat_sheet()
         row = find_row_by_code(ws, ma_don, 2)
         today_str = (datetime.utcnow() + timedelta(hours=7)).strftime("%Y-%m-%d %H:%M")
         if row:
-            ws.update_cell(row, 4, uploaded_file.name); ws.update_cell(row, 5, today_str); ws.update_cell(row, 6, file_url)
+            ws.batch_update([
+                {"range": f"{gspread.utils.rowcol_to_a1(row, 4)}:{gspread.utils.rowcol_to_a1(row, 6)}", "values": [[uploaded_file.name, today_str, file_url]]}
+            ], value_input_option="USER_ENTERED")
         else:
-            ws.append_row([next_code(ws, 1, "HDVAT", 4), ma_don, ma_kh, uploaded_file.name, today_str, file_url])
+            ws.append_row([next_code(ws, 1, "HDVAT", 4), ma_don, ma_kh, uploaded_file.name, today_str, file_url], value_input_option="USER_ENTERED")
+        refresh()
         return file_url
     raise Exception(resp.get("message", "Lỗi tải file"))
 
@@ -1289,7 +1300,9 @@ def delete_vat_record(ma_don):
     try:
         ws = get_vat_sheet()
         row = find_row_by_code(ws, ma_don, 2)
-        if row: ws.delete_rows(row)
+        if row:
+            ws.delete_rows(row)
+            refresh()
     except Exception: pass
 
 @st.cache_resource
@@ -1649,14 +1662,36 @@ def render_order_detail_inline(ma_don):
         ce1, ce2 = st.columns(2)
         with ce1:
             with st.expander("☁️ **Quản lý Hóa đơn VAT**"):
+                vat_ver_key = f"vat_up_ver_{ma_don}"
+                if vat_ver_key not in st.session_state:
+                    st.session_state[vat_ver_key] = 0
+                vat_msg_key = f"vat_msg_{ma_don}"
+                if vat_msg_key in st.session_state:
+                    st.success(st.session_state[vat_msg_key])
+                    del st.session_state[vat_msg_key]
+
                 vat_url = get_vat_link_from_df(ma_don, vat_df)
                 if vat_url:
                     st.info("✅ Đã có file trên Google Drive."); st.markdown(f"👉 [Mở xem file]({vat_url})")
                     if st.button("🗑️ Xóa hóa đơn này", key=f"del_vat_{ma_don}"):
-                        delete_vat_record(ma_don); st.success("Đã xóa file!"); st.rerun()
-                up = st.file_uploader(f"Chọn file cho đơn {ma_don}", type=["pdf", "png", "jpg"], key=f"up_vat_{ma_don}")
+                        with st.spinner("Đang xóa bản ghi hóa đơn VAT..."):
+                            delete_vat_record(ma_don)
+                        st.session_state[vat_msg_key] = "Đã xóa hóa đơn VAT!"
+                        st.rerun()
+                up = st.file_uploader(
+                    f"Chọn file cho đơn {ma_don}",
+                    type=["pdf", "png", "jpg"],
+                    key=f"up_vat_{ma_don}_{st.session_state[vat_ver_key]}"
+                )
                 if up and st.button("⬆️ Tải lên Google Drive", key=f"save_vat_{ma_don}", type="primary"):
-                    upload_vat_directly_to_drive(ma_don, safe_str(order_row.get("Ma_KH")), up); st.success("Đã tải lên!"); st.rerun()
+                    try:
+                        with st.spinner("Đang tải hóa đơn lên Google Drive & cập nhật hệ thống..."):
+                            upload_vat_directly_to_drive(ma_don, safe_str(order_row.get("Ma_KH")), up)
+                        st.session_state[vat_ver_key] += 1
+                        st.session_state[vat_msg_key] = "✅ Đã tải hóa đơn VAT lên Google Drive thành công!"
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Không thể tải file lên: {e}")
         with ce2:
             with st.expander("⚠️ **Xóa đơn hàng này**"):
                 if st.checkbox(f"Xác nhận xóa {ma_don}", key=f"chk_del_{ma_don}") and st.button("🗑 Xóa vĩnh viễn", key=f"cfm_del_{ma_don}", type="primary"):
@@ -1928,10 +1963,10 @@ if nav == "🏠 Trang chủ":
                         kh_info = get_kh_dict_fast(safe_str(r.get("Ma_KH")))
                         ten_npp_disp = safe_str(kh_info.get("Ten_NPP")) or safe_str(r.get("Ma_KH")) or "Chưa có tên NPP"
                         is_exp = (st.session_state.selected_order == r["Ma_don"])
-                        cl, cm, cr = st.columns([1.7, 1.5, 0.9])
+                        cl, cm, cr = st.columns([1.75, 1.5, 0.72], vertical_alignment="center")
                         cl.markdown(f'<div class="order-code-compact">{r["Ma_don"]}</div><div class="order-cust-compact">{ten_npp_disp}</div>', unsafe_allow_html=True)
                         cm.markdown(
-                            f'<div style="padding-top:2px;">{order_status_badge_html(r.get("Trang_thai_Don"))} {payment_status_badge_html(r.get("Trang_thai_TT"))}</div>'
+                            f'<div>{order_status_badge_html(r.get("Trang_thai_Don"))} {payment_status_badge_html(r.get("Trang_thai_TT"))}</div>'
                             f'<div class="order-value-compact" style="margin-top:2px;">{money(order_total(r["Ma_don"]))}</div>',
                             unsafe_allow_html=True
                         )
@@ -2100,9 +2135,8 @@ elif nav == "📦 Đơn hàng":
         ten_npp_disp = safe_str(kh_info.get("Ten_NPP")) or safe_str(r.get("Ma_KH")) or "Chưa có tên NPP"
         is_exp = (st.session_state.selected_order == r["Ma_don"])
         with st.container(border=True):
-            c_chk, cl, cr = st.columns([0.28, 2.35, 1.37])
+            c_chk, cl, cm, cr = st.columns([0.22, 2.15, 1.35, 0.68], vertical_alignment="center")
             with c_chk:
-                st.write("")
                 checked = st.checkbox(
                     "Chọn",
                     value=(ma_don_row in st.session_state.bulk_selected_orders),
@@ -2115,9 +2149,13 @@ elif nav == "📦 Đơn hàng":
                 elif not checked and ma_don_row in st.session_state.bulk_selected_orders:
                     st.session_state.bulk_selected_orders.discard(ma_don_row)
                     st.rerun()
-            cl.markdown(f'<div class="order-code-compact">{r["Ma_don"]}</div><div class="order-cust-compact">NPP {ten_npp_disp}</div><div class="order-value-compact">{money(order_total(r["Ma_don"]))}</div>', unsafe_allow_html=True)
-            cr.markdown(f'<div style="text-align:right;margin-bottom:4px;">{order_status_badge_html(r.get("Trang_thai_Don"))} {payment_status_badge_html(r.get("Trang_thai_TT"))}</div>', unsafe_allow_html=True)
-            if cr.button("Đóng chi tiết" if is_exp else "Xem chi tiết", key=f"lview_{r['Ma_don']}", use_container_width=True):
+            cl.markdown(f'<div class="order-code-compact">{r["Ma_don"]}</div><div class="order-cust-compact">NPP {ten_npp_disp}</div>', unsafe_allow_html=True)
+            cm.markdown(
+                f'<div style="text-align:right;">{order_status_badge_html(r.get("Trang_thai_Don"))} {payment_status_badge_html(r.get("Trang_thai_TT"))}</div>'
+                f'<div class="order-value-compact" style="text-align:right;margin-top:2px;">{money(order_total(r["Ma_don"]))}</div>',
+                unsafe_allow_html=True
+            )
+            if cr.button("Đóng" if is_exp else "Chi tiết", key=f"lview_{r['Ma_don']}", use_container_width=True):
                 st.session_state.selected_order = None if is_exp else r["Ma_don"]; st.rerun()
         if is_exp: render_order_detail_inline(r["Ma_don"])
 
