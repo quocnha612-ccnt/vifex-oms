@@ -304,16 +304,16 @@ def get_qr_bank_image():
 
 st.markdown("""
 <style>
-/* === VIFEX MODERN SAAS / CRM WORKSPACE (XANH LÁ #15503F • ĐỎ #D92B2B • TRẮNG #FFFFFF) === */
+/* === VIFEX CLEAN MODERN FINTECH / SAAS THEME (XANH LÁ #15503F • ĐỎ #D92B2B • TRẮNG #FFFFFF) === */
 :root {
     --v-green: #15503F;
     --v-green-dark: #0E3B2E;
-    --v-green-soft: #EBF4F0;
+    --v-green-soft: #EBF5F0;
     --v-red: #D92B2B;
     --v-red-soft: #FEF2F2;
-    --v-bg: #F4F6F9;
+    --v-bg: #F8FAFC;
     --v-card: #FFFFFF;
-    --v-border: #E8ECF2;
+    --v-border: #EAEEF4;
     --v-text: #0F172A;
     --v-muted: #64748B;
 }
@@ -330,36 +330,36 @@ header[data-testid="stHeader"] {
 }
 
 .block-container {
-    max-width: 1260px !important;
-    padding-top: 2.2rem !important;
+    max-width: 1220px !important;
+    padding-top: 1.8rem !important;
     padding-left: 1.8rem !important;
     padding-right: 1.8rem !important;
     padding-bottom: 2.5rem !important;
 }
 
-/* === LEFT SIDEBAR (PHONG CÁCH FLOWMAIL / SAAS HIỆN ĐẠI) === */
+/* === SIDEBAR TỐI GIẢN, GỌN GÀNG === */
 section[data-testid="stSidebar"] {
     background-color: #FFFFFF !important;
     border-right: 1px solid var(--v-border) !important;
-    min-width: 235px !important;
-    max-width: 250px !important;
+    min-width: 220px !important;
+    max-width: 235px !important;
 }
 section[data-testid="stSidebar"] > div:first-child {
-    padding-top: 1.2rem !important;
-    padding-left: 0.9rem !important;
-    padding-right: 0.9rem !important;
+    padding-top: 1.1rem !important;
+    padding-left: 0.85rem !important;
+    padding-right: 0.85rem !important;
 }
 .sb-brand {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 4px 6px 14px 6px;
+    padding: 4px 4px 14px 4px;
     border-bottom: 1px solid var(--v-border);
     margin-bottom: 12px;
 }
 .sb-brand-logo {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
     border-radius: 10px;
     background: var(--v-green-soft);
     border: 1px solid #C6DDD4;
@@ -369,7 +369,7 @@ section[data-testid="stSidebar"] > div:first-child {
     padding: 4px;
 }
 .sb-brand-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.sb-brand-title { font-size: 16px; font-weight: 800; color: var(--v-green); line-height: 1.1; }
+.sb-brand-title { font-size: 15.5px; font-weight: 800; color: var(--v-green); line-height: 1.1; }
 .sb-brand-sub { font-size: 11px; color: var(--v-muted); font-weight: 500; margin-top: 2px; }
 
 section[data-testid="stSidebar"] button[kind="secondary"] {
@@ -383,13 +383,12 @@ section[data-testid="stSidebar"] button[kind="secondary"] {
     box-shadow: none !important;
 }
 section[data-testid="stSidebar"] button[kind="secondary"]:hover {
-    background: #F8FAFC !important;
+    background: #F4F7F6 !important;
     color: var(--v-green) !important;
 }
 section[data-testid="stSidebar"] button[kind="primary"] {
     background: var(--v-green-soft) !important;
-    border: 1px solid #C6DDD4 !important;
-    border-left: 4px solid var(--v-green) !important;
+    border: 1px solid #CDE2D8 !important;
     color: var(--v-green) !important;
     border-radius: 10px !important;
     font-weight: 700 !important;
@@ -398,7 +397,7 @@ section[data-testid="stSidebar"] button[kind="primary"] {
     box-shadow: none !important;
 }
 .sb-user-card {
-    margin-top: 18px;
+    margin-top: 16px;
     padding: 10px 12px;
     background: #F8FAFC;
     border: 1px solid var(--v-border);
@@ -408,8 +407,8 @@ section[data-testid="stSidebar"] button[kind="primary"] {
     gap: 10px;
 }
 .sb-avatar {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     background: var(--v-green);
     color: #FFFFFF;
@@ -422,52 +421,159 @@ section[data-testid="stSidebar"] button[kind="primary"] {
 .sb-user-name { font-size: 13px; font-weight: 700; color: #0F172A; line-height: 1.2; }
 .sb-user-role { font-size: 11px; color: var(--v-muted); }
 
-/* === TOP WORKSPACE HEADER (PHONG CÁCH SAAS SẠCH SẼ) === */
+/* === CĂN LỀ & KHOẢNG CÁCH CHUẨN === */
+div[data-testid="stVerticalBlock"] { gap: 0.65rem !important; }
+div[data-testid="stWidgetLabel"] { margin-bottom: 3px !important; min-height: unset !important; }
+div[data-testid="stWidgetLabel"] p { font-size: 12.5px !important; font-weight: 600 !important; color: #374151 !important; }
+
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    margin-bottom: 0 !important;
+    border-radius: 16px !important;
+    background: var(--v-card) !important;
+    border: 1px solid var(--v-border) !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+    padding: 16px 18px !important;
+}
+
+/* === HERO BANNER GLASSMORPHISM (PHONG CÁCH NEXABANK - MÀU VIFEX) === */
+.nexa-hero {
+    background: linear-gradient(125deg, #E7F5EE 0%, #D3ECE0 52%, #FCEEEE 100%);
+    border: 1px solid #D5E8DF;
+    border-radius: 20px;
+    padding: 20px 24px 18px 24px;
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+}
+.nexa-hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 14px;
+}
+.nexa-hero-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 4px;
+}
+.nexa-hero-balance {
+    font-size: 32px;
+    font-weight: 800;
+    color: #0F172A;
+    letter-spacing: -0.8px;
+    line-height: 1.1;
+}
+.nexa-hero-sub {
+    font-size: 12.5px;
+    color: #475569;
+    margin-top: 4px;
+}
+.nexa-glass-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 14px;
+}
+.nexa-glass-card {
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 2px 10px rgba(21, 80, 63, 0.04);
+}
+.nexa-glass-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 6px;
+}
+.nexa-glass-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+.nexa-glass-val {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0F172A;
+    letter-spacing: -0.3px;
+}
+.nexa-pill-g {
+    background: #E2F3EB;
+    color: #15503F;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+}
+.nexa-pill-r {
+    background: #FEE2E2;
+    color: #D92B2B;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+}
+
+/* === HEADER TRANG CON === */
 .saas-page-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
-    padding: 4px 2px;
+    margin-bottom: 8px;
+    padding: 2px 0;
 }
 .saas-page-title {
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 800;
     color: #0F172A;
     letter-spacing: -0.4px;
     line-height: 1.2;
 }
-.saas-page-sub {
-    font-size: 13px;
-    color: var(--v-muted);
-    margin-top: 3px;
-}
+.saas-page-sub { font-size: 13px; color: var(--v-muted); margin-top: 2px; }
 .saas-brand-dot {
     display: inline-block;
     width: 8px;
     height: 8px;
     border-radius: 50%;
     background: var(--v-red);
-    margin-right: 6px;
+    margin-right: 7px;
     vertical-align: middle;
 }
 
-/* Mật độ hiển thị gọn gàng */
-div[data-testid="stVerticalBlock"] { gap: 0.6rem !important; }
-div[data-testid="stWidgetLabel"] { margin-bottom: 3px !important; min-height: unset !important; }
-div[data-testid="stWidgetLabel"] p { font-size: 12.5px !important; font-weight: 600 !important; color: #374151 !important; }
-
-/* Thẻ trắng Bento Card kiểu SaaS */
-div[data-testid="stVerticalBlockBorderWrapper"] {
-    margin-bottom: 8px !important;
-    border-radius: 16px !important;
-    background: var(--v-card) !important;
-    border: 1px solid var(--v-border) !important;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
-    padding: 14px 18px !important;
+/* === NÚT HÀNH ĐỘNG NHANH (LƯỚI 2x2 GIỐNG WIRE TRANSFER / ACH TRANSFER) === */
+div[class*="st-key-home_order_grid"] button,
+div[class*="st-key-home_pay_grid"] button {
+    background: #F4F7F6 !important;
+    border: 1px solid #E2EAE6 !important;
+    color: #0F172A !important;
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+    font-size: 13px !important;
+    min-height: 44px !important;
+    padding: 8px 12px !important;
+    justify-content: space-between !important;
+    box-shadow: none !important;
+    transition: all 0.15s ease !important;
+}
+div[class*="st-key-home_order_grid"] button:hover,
+div[class*="st-key-home_pay_grid"] button:hover {
+    background: var(--v-green-soft) !important;
+    border-color: var(--v-green) !important;
+    color: var(--v-green) !important;
+}
+div[class*="st-key-home_order_grid"] button[kind="primary"],
+div[class*="st-key-home_pay_grid"] button[kind="primary"] {
+    background: var(--v-green) !important;
+    border-color: var(--v-green) !important;
+    color: #FFFFFF !important;
 }
 
-/* Nút bấm toàn hệ thống: Xanh lá VIFEX & Đỏ nhấn */
+/* === NÚT BẤM CHUNG === */
 button[kind="primary"] {
     background-color: var(--v-green) !important;
     border-color: var(--v-green) !important;
@@ -499,7 +605,7 @@ div[class*="st-key-btn_header_new_order"] button {
     border-color: var(--v-red) !important;
     color: #FFFFFF !important;
     border-radius: 10px !important;
-    box-shadow: 0 3px 10px rgba(217, 43, 43, 0.22) !important;
+    box-shadow: 0 3px 10px rgba(217, 43, 43, 0.2) !important;
 }
 div[class*="st-key-btn_submit_order"] button:hover,
 div[class*="st-key-btn_header_new_order"] button:hover {
@@ -519,7 +625,7 @@ div[data-testid="stExpander"] {
     background: #FFFFFF !important;
     border: 1px solid var(--v-border) !important;
     border-radius: 16px !important;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
     overflow: hidden !important;
 }
 div[data-testid="stDataFrame"] {
@@ -529,114 +635,43 @@ div[data-testid="stDataFrame"] {
     background: #FFFFFF !important;
 }
 
-/* === SAAS KPI CARD (4 CỘT ĐẦU TRANG KIỂU FLOWMAIL) === */
-.kpi-saas-card {
-    background: #FFFFFF;
-    border: 1px solid var(--v-border);
-    border-radius: 16px;
-    padding: 14px 16px;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
-    height: 100%;
-}
-.kpi-saas-top {
+/* === THẺ GAUGE BÁN NGUYỆT (GIỐNG SPENDING LIMIT TRONG MẪU) === */
+.nexa-gauge-wrap {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--v-muted);
-    margin-bottom: 10px;
+    gap: 16px;
 }
-.kpi-saas-bottom {
+.nexa-gauge-left { flex: 1; }
+.nexa-gauge-title { font-size: 13px; font-weight: 600; color: #475569; }
+.nexa-gauge-pct { font-size: 32px; font-weight: 800; color: #0F172A; line-height: 1.1; margin: 4px 0; }
+.nexa-gauge-sub { font-size: 12px; color: #64748B; }
+.nexa-gauge-legend {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 11.5px;
+    color: #475569;
 }
-.kpi-saas-val {
-    font-size: 24px;
-    font-weight: 800;
-    color: #0F172A;
-    letter-spacing: -0.5px;
-    line-height: 1.1;
-}
-.kpi-pill-green {
-    background: #EBF4F0;
-    color: #15503F;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 3px 8px;
-    border-radius: 999px;
-    white-space: nowrap;
-}
-.kpi-pill-red {
-    background: #FEF2F2;
-    color: #D92B2B;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 3px 8px;
-    border-radius: 999px;
-    white-space: nowrap;
-}
+.nexa-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
 
-/* === PROGRESS BAR & ALERT PANEL (KIỂU ẢNH MẪU 1 & 2) === */
-.prog-row { margin-bottom: 12px; }
-.prog-head {
-    display: flex;
-    justify-content: space-between;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: #334155;
-    margin-bottom: 5px;
+/* === DÒNG ĐƠN HÀNG PHẲNG SẠCH (GIỐNG TRANSACTIONS TRONG MẪU) === */
+.tx-row-divider {
+    border-top: 1px solid #F1F5F9;
+    margin: 6px 0;
 }
-.prog-track {
-    width: 100%;
-    height: 8px;
-    background: #EEF2F6;
-    border-radius: 999px;
-    overflow: hidden;
-}
-.prog-fill { height: 100%; border-radius: 999px; }
-.alert-box-red {
-    background: linear-gradient(90deg, #FEF2F2 0%, #FFF5F5 100%);
-    border: 1px solid #FECACA;
-    border-left: 4px solid var(--v-red);
-    border-radius: 12px;
-    padding: 10px 12px;
-    margin-top: 8px;
-    font-size: 12.5px;
-    color: #991B1B;
-    line-height: 1.45;
-}
+.order-code-compact { font-weight: 700; font-size: 14.5px; color: #0F172A; }
+.order-cust-compact { font-size: 12.5px; color: #64748B; }
+.order-value-compact { font-weight: 800; color: var(--v-green); font-size: 14.5px; }
+.badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; text-align: center; }
 
-/* === THẺ LỌC TRẠNG THÁI (NỀN TRẮNG + DẢI MÀU ĐẦU THẺ KIỂU CRM) === */
-.card-wrapper {
-    background: #FFFFFF !important;
-    border-radius: 12px !important;
-    padding: 10px 12px !important;
-    min-height: 66px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
-}
-.card-num { font-size: 22px; font-weight: 800; line-height: 1.1; }
-.card-title { font-size: 11.5px; font-weight: 600; color: #475569; margin-top: 4px; }
-div[class*="st-key-btn_filter_"] { margin-top: -68px; opacity: 0; }
-div[class*="st-key-btn_filter_"] button { height: 66px !important; width: 100% !important; }
-
-/* Các thành phần giữ nguyên chức năng */
-.order-code-compact { font-weight: 800; font-size: 15px; color: #0F172A; }
-.order-cust-compact { font-size: 13px; color: #475569; margin: 2px 0 4px 0; }
-.order-value-compact { font-weight: 800; color: var(--v-green); font-size: 15px; }
-.badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; text-align: center; }
 .metric-box {
     background: #FFFFFF;
     border: 1px solid var(--v-border);
     border-top: 3.5px solid var(--v-green);
     border-radius: 14px;
     padding: 12px 16px;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
 }
 .metric-label { font-size: 12px; color: #64748B; font-weight: 600; text-transform: uppercase; }
 .metric-value { font-size: 21px; font-weight: 800; margin-top: 4px; }
@@ -702,28 +737,38 @@ div[class*="st-key-btn_filter_"] button { height: 66px !important; width: 100% !
 }
 .order-live-total-title { font-size: 13px; font-weight: 700; color: var(--v-green); }
 .order-live-total-value { font-size: 20px; font-weight: 800; color: var(--v-red); }
+.card-wrapper {
+    background: #FFFFFF !important;
+    border-radius: 14px !important;
+    padding: 12px 14px !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
 
-/* Mobile Responsive */
-@media (max-width: 640px) {
+/* === MOBILE RESPONSIVE === */
+@media (max-width: 768px) {
     .block-container {
-        padding-top: 3.4rem !important;
+        padding-top: 3.2rem !important;
         padding-left: 0.75rem !important;
         padding-right: 0.75rem !important;
     }
+    .nexa-glass-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+    }
+    .nexa-hero { padding: 14px 14px !important; }
+    .nexa-hero-balance { font-size: 24px !important; }
+    .nexa-gauge-wrap { flex-direction: column; align-items: flex-start; }
     div[class*="st-key-home_order_grid"] div[data-testid="stHorizontalBlock"],
-    div[class*="st-key-home_pay_grid_1"] div[data-testid="stHorizontalBlock"],
-    div[class*="st-key-home_pay_grid_2"] div[data-testid="stHorizontalBlock"] {
+    div[class*="st-key-home_pay_grid"] div[data-testid="stHorizontalBlock"] {
         display: grid !important;
         grid-template-columns: repeat(2, 1fr) !important;
         gap: 8px !important;
     }
     div[class*="st-key-home_order_grid"] div[data-testid="stColumn"],
-    div[class*="st-key-home_pay_grid_1"] div[data-testid="stColumn"],
-    div[class*="st-key-home_pay_grid_2"] div[data-testid="stColumn"] {
+    div[class*="st-key-home_pay_grid"] div[data-testid="stColumn"] {
         width: 100% !important;
         min-width: 0 !important;
     }
-    .saas-page-title { font-size: 19px !important; }
     .sale-pill { margin-top: 4px !important; }
 }
 </style>
@@ -733,7 +778,7 @@ def banner(title, subtitle=None, highlight_text=None, show_new_btn=False):
     main_text = highlight_text if highlight_text else title
     sub_text = subtitle if subtitle else "Hệ thống quản lý vận hành & phân phối VIFEX"
     if show_new_btn:
-        ch_l, ch_r = st.columns([3.2, 1.1])
+        ch_l, ch_r = st.columns([3.2, 1.0])
         ch_l.markdown(
             f'<div class="saas-page-header"><div>'
             f'<div class="saas-page-title"><span class="saas-brand-dot"></span>{main_text}</div>'
@@ -742,7 +787,6 @@ def banner(title, subtitle=None, highlight_text=None, show_new_btn=False):
             unsafe_allow_html=True
         )
         with ch_r:
-            st.write("")
             with st.container(key="btn_header_new_order"):
                 if st.button("➕ Tạo đơn mới", key="top_cta_new", use_container_width=True):
                     st.session_state.nav = "➕ Lên đơn"
@@ -1369,148 +1413,185 @@ def render_order_detail_inline(ma_don):
             st.session_state.selected_order = None; st.rerun()
 
 if nav == "🏠 Trang chủ":
-    pending_delivery = don_hang_df[don_hang_df["Trang_thai_Don"].isin(["Lên đơn", "Gửi kho", "Đang giao"])] if not don_hang_df.empty else pd.DataFrame()
-    banner("Xin chào, Coco!", subtitle=f"Tổng quan vận hành hôm nay • Hiện có {len(pending_delivery)} đơn đang xử lý", highlight_text="Xin chào, Coco!", show_new_btn=True)
-
     if don_hang_df.empty:
+        banner("Xin chào, Coco!", subtitle="Chưa có đơn hàng nào trong hệ thống", show_new_btn=True)
         st.info("Chưa có đơn hàng nào.")
     else:
+        pending_delivery = don_hang_df[don_hang_df["Trang_thai_Don"].isin(["Lên đơn", "Gửi kho", "Đang giao"])]
         counts_order = don_hang_df["Trang_thai_Don"].value_counts()
         counts_pay = don_hang_df["Trang_thai_TT"].value_counts()
+
         tot_orders_all = len(don_hang_df)
-        cnt_done = int(counts_order.get("Đã giao", 0))
+        cnt_len_don = int(counts_order.get("Lên đơn", 0))
+        cnt_gui_kho = int(counts_order.get("Gửi kho", 0))
+        cnt_dang_giao = int(counts_order.get("Đang giao", 0))
+        cnt_da_giao = int(counts_order.get("Đã giao", 0))
         cnt_ops = len(pending_delivery)
+
         cnt_unpaid = int(counts_pay.get("Chưa thanh toán", 0)) + int(counts_pay.get("Chưa TT - Nháp", 0)) + int(counts_pay.get("Chưa TT - Đã VAT", 0))
         cnt_paid = max(0, tot_orders_all - cnt_unpaid)
-        pct_done = int(round((cnt_done / tot_orders_all) * 100)) if tot_orders_all else 0
+        pct_done = int(round((cnt_da_giao / tot_orders_all) * 100)) if tot_orders_all else 0
         pct_paid = int(round((cnt_paid / tot_orders_all) * 100)) if tot_orders_all else 0
         pct_unpaid = int(round((cnt_unpaid / tot_orders_all) * 100)) if tot_orders_all else 0
 
-        # HÀNG 1: 4 THẺ KPI CHUẨN SAAS (KIỂU FLOWMAIL)
-        hk1, hk2, hk3, hk4 = st.columns(4)
-        hk1.markdown(
-            f'<div class="kpi-saas-card"><div class="kpi-saas-top"><span>📦 Tổng đơn hệ thống</span><span>•••</span></div>'
-            f'<div class="kpi-saas-bottom"><span class="kpi-saas-val">{tot_orders_all}</span><span class="kpi-pill-green">Tất cả</span></div></div>',
+        # Tính tổng giá trị đơn hàng hợp lệ nhanh từ _ORDER_TOTAL_MAP
+        valid_mask_home = don_hang_df["Trang_thai_Don"].isin(["Gửi kho", "Đang giao", "Đã giao"]) | don_hang_df["Trang_thai_TT"].astype(str).str.startswith("TT -")
+        valid_ids = don_hang_df.loc[valid_mask_home, "Ma_don"].astype(str).str.strip().tolist()
+        total_rev_home = sum(_ORDER_TOTAL_MAP.get(md, 0.0) for md in valid_ids)
+
+        # Thanh trên cùng: Tiêu đề trái | Nút Tạo đơn mới phải (thẳng hàng)
+        h_top1, h_top2 = st.columns([3.5, 1.0])
+        h_top1.markdown(
+            '<div style="font-size:13.5px;font-weight:700;color:#15503F;padding-top:10px;">🏠 TỔNG QUAN VẬN HÀNH • VIFEX OMS</div>',
             unsafe_allow_html=True
         )
-        hk2.markdown(
-            f'<div class="kpi-saas-card"><div class="kpi-saas-top"><span>🚚 Đang vận hành</span><span>•••</span></div>'
-            f'<div class="kpi-saas-bottom"><span class="kpi-saas-val" style="color:#15503F;">{cnt_ops}</span><span class="kpi-pill-green">Đang xử lý</span></div></div>',
-            unsafe_allow_html=True
-        )
-        hk3.markdown(
-            f'<div class="kpi-saas-card"><div class="kpi-saas-top"><span>✅ Đã giao thành công</span><span>•••</span></div>'
-            f'<div class="kpi-saas-bottom"><span class="kpi-saas-val" style="color:#15503F;">{cnt_done}</span><span class="kpi-pill-green">{pct_done}%</span></div></div>',
-            unsafe_allow_html=True
-        )
-        hk4.markdown(
-            f'<div class="kpi-saas-card"><div class="kpi-saas-top"><span>💳 Chờ thanh toán</span><span>•••</span></div>'
-            f'<div class="kpi-saas-bottom"><span class="kpi-saas-val" style="color:#D92B2B;">{cnt_unpaid}</span><span class="kpi-pill-red">{pct_unpaid}% nợ</span></div></div>',
+        with h_top2:
+            with st.container(key="btn_header_new_order"):
+                if st.button("➕ Tạo đơn mới", key="top_cta_new", use_container_width=True):
+                    st.session_state.nav = "➕ Lên đơn"
+                    st.rerun()
+
+        # HERO BANNER GLASSMORPHISM (4 THẺ KÍNH MỜ THẲNG HÀNG TUYỆT ĐỐI)
+        st.markdown(
+            f'<div class="nexa-hero">'
+            f'<div class="nexa-hero-top">'
+            f'<div>'
+            f'<div class="nexa-hero-label">Xin chào, Coco • Doanh thu ghi nhận hệ thống</div>'
+            f'<div class="nexa-hero-balance">{money(total_rev_home)}</div>'
+            f'<div class="nexa-hero-sub">Hiện có <b>{cnt_ops} đơn đang vận hành</b> trên tổng số <b>{tot_orders_all} đơn</b></div>'
+            f'</div>'
+            f'</div>'
+            f'<div class="nexa-glass-grid">'
+            f'<div class="nexa-glass-card"><div class="nexa-glass-title">Tổng đơn hàng</div><div class="nexa-glass-row"><span class="nexa-glass-val">{tot_orders_all}</span><span class="nexa-pill-g">Hệ thống</span></div></div>'
+            f'<div class="nexa-glass-card"><div class="nexa-glass-title">Đang vận hành</div><div class="nexa-glass-row"><span class="nexa-glass-val" style="color:#15503F;">{cnt_ops}</span><span class="nexa-pill-g">Đang xử lý</span></div></div>'
+            f'<div class="nexa-glass-card"><div class="nexa-glass-title">Đã giao xong</div><div class="nexa-glass-row"><span class="nexa-glass-val" style="color:#15503F;">{cnt_da_giao}</span><span class="nexa-pill-g">{pct_done}%</span></div></div>'
+            f'<div class="nexa-glass-card"><div class="nexa-glass-title">Chờ thanh toán</div><div class="nexa-glass-row"><span class="nexa-glass-val" style="color:#D92B2B;">{cnt_unpaid}</span><span class="nexa-pill-r">{pct_unpaid}% nợ</span></div></div>'
+            f'</div>'
+            f'</div>',
             unsafe_allow_html=True
         )
 
-        # HÀNG 2: BENTO GRID 2 CỘT (TRÁI 68%: LỌC VẬN HÀNH & THANH TOÁN | PHẢI 32%: TIẾN ĐỘ & CẢNH BÁO)
-        bento_l, bento_r = st.columns([2.2, 1.0])
-        with bento_l:
+        # BỐ CỤC 2 CỘT CHÍNH (TRÁI 1 : PHẢI 1.45 - CĂN LỀ THẲNG HÀNG GIỐNG NEXABANK)
+        col_left, col_right = st.columns([1.05, 1.45], gap="medium")
+
+        with col_left:
+            # 1. Lưới nút lọc nhanh 2x2: Tiến độ vận hành
+            with st.container(key="home_order_grid"):
+                st.markdown("<div style='font-size:13px;font-weight:700;color:#0F172A;margin-bottom:4px;'>📦 Tiến độ vận hành</div>", unsafe_allow_html=True)
+                or1 = st.columns(2)
+                or2 = st.columns(2)
+                order_btns = [
+                    ("Lên đơn", cnt_len_don, or1[0]),
+                    ("Gửi kho", cnt_gui_kho, or1[1]),
+                    ("Đang giao", cnt_dang_giao, or2[0]),
+                    ("Đã giao", cnt_da_giao, or2[1]),
+                ]
+                for name, cnt, target_col in order_btns:
+                    act = (st.session_state.home_filter_category == "order" and st.session_state.home_filter_value == name)
+                    btn_label = f"{name} ({cnt})  {'✓' if act else '›'}"
+                    if target_col.button(btn_label, key=f"btn_act_o_{name}", type="primary" if act else "secondary", use_container_width=True):
+                        st.session_state.home_filter_category = None if act else "order"
+                        st.session_state.home_filter_value = None if act else name
+                        st.session_state.selected_order = None
+                        st.rerun()
+
+            # 2. Thẻ lọc nhanh Thanh toán & Hóa đơn VAT (2 cột đều tăm tắp)
             with st.container(border=True):
-                st.markdown("<div style='font-size:13.5px;font-weight:700;color:#0F172A;margin-bottom:6px;'>📦 Tiến độ vận hành đơn hàng <span style='font-weight:500;color:#64748B;font-size:12px;'>(Nhấn ô để lọc)</span></div>", unsafe_allow_html=True)
-                with st.container(key="home_order_grid"):
-                    c1, c2, c3, c4 = st.columns(4)
-                    for name, cnt, bg, bdr, num, col_o in [
-                        ("Lên đơn", int(counts_order.get('Lên đơn', 0)), "#EEF6FF", "#E2E8F0", "#1D4ED8", c1),
-                        ("Gửi kho", int(counts_order.get('Gửi kho', 0)), "#F5EEFF", "#E2E8F0", "#7C3AED", c2),
-                        ("Đang giao", int(counts_order.get('Đang giao', 0)), "#FFF6DA", "#E2E8F0", "#D97706", c3),
-                        ("Đã giao", int(counts_order.get('Đã giao', 0)), "#E6F4EA", "#E2E8F0", "#15503F", c4)
-                    ]:
-                        act = (st.session_state.home_filter_category == "order" and st.session_state.home_filter_value == name)
-                        with col_o:
-                            st.markdown(f'<div class="card-wrapper" style="background:#FFFFFF;border:{2 if act else 1}px solid {num if act else bdr};border-top:3.5px solid {num};"><div class="card-num" style="color:{num};">{cnt}</div><div class="card-title">{name}{" ✔️" if act else ""}</div></div>', unsafe_allow_html=True)
-                            with st.container(key=f"btn_filter_order_{name}"):
-                                if st.button(name, key=f"btn_act_o_{name}", use_container_width=True):
-                                    st.session_state.home_filter_category = None if act else "order"
-                                    st.session_state.home_filter_value = None if act else name
-                                    st.session_state.selected_order = None; st.rerun()
-
-                st.markdown("<div style='font-size:13.5px;font-weight:700;color:#0F172A;margin:10px 0 6px 0;'>💳 Tiến độ thanh toán & Hóa đơn VAT</div>", unsafe_allow_html=True)
-                with st.container(key="home_pay_grid_1"):
-                    pr1 = st.columns(3)
-                    for full, short, cnt, bg, bdr, num, col_o in [
-                        ("Chưa thanh toán", "Chưa TT", int(counts_pay.get('Chưa thanh toán', 0)), "#FFEBEF", "#E2E8F0", "#D92B2B", pr1[0]),
-                        ("Chưa TT - Nháp", "Chưa TT - Nháp", int(counts_pay.get('Chưa TT - Nháp', 0)), "#FFF1F2", "#E2E8F0", "#BE123C", pr1[1]),
-                        ("Chưa TT - Đã VAT", "Chưa TT - Đã VAT", int(counts_pay.get('Chưa TT - Đã VAT', 0)), "#FDF2F8", "#E2E8F0", "#DB2777", pr1[2])
-                    ]:
-                        act = (st.session_state.home_filter_category == "pay" and st.session_state.home_filter_value == full)
-                        with col_o:
-                            st.markdown(f'<div class="card-wrapper" style="background:#FFFFFF;border:{2 if act else 1}px solid {num if act else bdr};border-top:3.5px solid {num};"><div class="card-num" style="color:{num};">{cnt}</div><div class="card-title">{short}{" ✔️" if act else ""}</div></div>', unsafe_allow_html=True)
-                            with st.container(key=f"btn_filter_pay_{short}"):
-                                if st.button(short, key=f"btn_act_p_{short}", use_container_width=True):
+                st.markdown("<div style='font-size:13.5px;font-weight:700;color:#0F172A;margin-bottom:8px;'>💳 Thanh toán & Hóa đơn VAT</div>", unsafe_allow_html=True)
+                with st.container(key="home_pay_grid"):
+                    pay_items = [
+                        ("Chưa thanh toán", "Chưa TT", int(counts_pay.get('Chưa thanh toán', 0))),
+                        ("Chưa TT - Nháp", "Chưa TT - Nháp", int(counts_pay.get('Chưa TT - Nháp', 0))),
+                        ("Chưa TT - Đã VAT", "Chưa TT - Đã VAT", int(counts_pay.get('Chưa TT - Đã VAT', 0))),
+                        ("TT - Chưa VAT", "TT - Chưa VAT", int(counts_pay.get('TT - Chưa VAT', 0))),
+                        ("TT - Nháp VAT", "TT - Nháp VAT", int(counts_pay.get('TT - Nháp VAT', 0))),
+                        ("TT - không VAT", "TT - không VAT", int(counts_pay.get('TT - không VAT', 0))),
+                        ("TT - Đã VAT", "TT - Đã VAT", int(counts_pay.get('TT - Đã VAT', 0))),
+                    ]
+                    for idx_p in range(0, len(pay_items), 2):
+                        p_cols = st.columns(2)
+                        for j_p in range(2):
+                            if idx_p + j_p < len(pay_items):
+                                full, short, cnt = pay_items[idx_p + j_p]
+                                act = (st.session_state.home_filter_category == "pay" and st.session_state.home_filter_value == full)
+                                if p_cols[j_p].button(f"{short} ({cnt})", key=f"btn_act_p_{short}", type="primary" if act else "secondary", use_container_width=True):
                                     st.session_state.home_filter_category = None if act else "pay"
                                     st.session_state.home_filter_value = None if act else full
-                                    st.session_state.selected_order = None; st.rerun()
+                                    st.session_state.selected_order = None
+                                    st.rerun()
 
-                with st.container(key="home_pay_grid_2"):
-                    pr2 = st.columns(4)
-                    for full, short, cnt, bg, bdr, num, col_o in [
-                        ("TT - Chưa VAT", "TT - Chưa VAT", int(counts_pay.get('TT - Chưa VAT', 0)), "#FEF3C7", "#E2E8F0", "#D97706", pr2[0]),
-                        ("TT - Nháp VAT", "TT - Nháp VAT", int(counts_pay.get('TT - Nháp VAT', 0)), "#FFF0E5", "#E2E8F0", "#EA580C", pr2[1]),
-                        ("TT - không VAT", "TT - không VAT", int(counts_pay.get('TT - không VAT', 0)), "#DCFAF4", "#E2E8F0", "#0D9488", pr2[2]),
-                        ("TT - Đã VAT", "TT - Đã VAT", int(counts_pay.get('TT - Đã VAT', 0)), "#E5F0EC", "#E2E8F0", "#15503F", pr2[3])
-                    ]:
-                        act = (st.session_state.home_filter_category == "pay" and st.session_state.home_filter_value == full)
-                        with col_o:
-                            st.markdown(f'<div class="card-wrapper" style="background:#FFFFFF;border:{2 if act else 1}px solid {num if act else bdr};border-top:3.5px solid {num};"><div class="card-num" style="color:{num};">{cnt}</div><div class="card-title">{short}{" ✔️" if act else ""}</div></div>', unsafe_allow_html=True)
-                            with st.container(key=f"btn_filter_pay_{short}"):
-                                if st.button(short, key=f"btn_act_p_{short}", use_container_width=True):
-                                    st.session_state.home_filter_category = None if act else "pay"
-                                    st.session_state.home_filter_value = None if act else full
-                                    st.session_state.selected_order = None; st.rerun()
-
-        with bento_r:
+        with col_right:
+            # 1. Thẻ Vòng cung tiến độ (SVG Semi-circle Gauge giống mẫu Spending Limit)
+            arc_len = 220
+            done_dash = round(arc_len * (pct_done / 100.0), 1)
             with st.container(border=True):
-                st.markdown("<div style='font-size:13.5px;font-weight:700;color:#0F172A;margin-bottom:10px;'>🎯 Chỉ số hoàn tất & Cảnh báo</div>", unsafe_allow_html=True)
                 st.markdown(
-                    f'<div class="prog-row"><div class="prog-head"><span>Tỷ lệ giao thành công</span><span style="color:#15503F;">{pct_done}%</span></div>'
-                    f'<div class="prog-track"><div class="prog-fill" style="width:{pct_done}%;background:#15503F;"></div></div></div>'
-                    f'<div class="prog-row"><div class="prog-head"><span>Tỷ lệ đã thanh toán</span><span style="color:#0D9488;">{pct_paid}%</span></div>'
-                    f'<div class="prog-track"><div class="prog-fill" style="width:{pct_paid}%;background:#0D9488;"></div></div></div>'
-                    f'<div class="prog-row"><div class="prog-head"><span>Tỷ lệ công nợ chờ thu</span><span style="color:#D92B2B;">{pct_unpaid}%</span></div>'
-                    f'<div class="prog-track"><div class="prog-fill" style="width:{pct_unpaid}%;background:#D92B2B;"></div></div></div>'
-                    f'<div class="alert-box-red"><b>⚠️ Cần chú ý:</b> Hiện có <b>{int(counts_order.get("Lên đơn", 0)) + int(counts_order.get("Gửi kho", 0))}</b> đơn đang ở trạng thái <i>Lên đơn / Gửi kho</i> cần đẩy tiến độ xuất hàng.</div>',
+                    f'<div class="nexa-gauge-wrap">'
+                    f'<div class="nexa-gauge-left">'
+                    f'<div class="nexa-gauge-title">Tỷ lệ hoàn tất giao hàng</div>'
+                    f'<div class="nexa-gauge-pct">{pct_done}%</div>'
+                    f'<div class="nexa-gauge-sub">Đã giao <b>{cnt_da_giao}/{tot_orders_all}</b> đơn • Đã thanh toán <b>{pct_paid}%</b></div>'
+                    f'<div class="nexa-gauge-legend">'
+                    f'<span><span class="nexa-dot" style="background:#15503F;"></span>Đã giao ({cnt_da_giao})</span>'
+                    f'<span><span class="nexa-dot" style="background:#D97706;"></span>Đang giao ({cnt_dang_giao})</span>'
+                    f'<span><span class="nexa-dot" style="background:#D92B2B;"></span>Chờ xuất ({cnt_len_don + cnt_gui_kho})</span>'
+                    f'</div>'
+                    f'</div>'
+                    f'<div style="width:175px;text-align:center;">'
+                    f'<svg viewBox="0 0 180 105" width="175" height="102">'
+                    f'<path d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="#E8EEF2" stroke-width="14" stroke-linecap="round"/>'
+                    f'<path d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="#15503F" stroke-width="14" stroke-linecap="round" stroke-dasharray="{done_dash} {arc_len}"/>'
+                    f'<text x="90" y="70" text-anchor="middle" font-size="11" fill="#64748B" font-weight="600">Đã thanh toán</text>'
+                    f'<text x="90" y="90" text-anchor="middle" font-size="18" fill="#0F172A" font-weight="800">{pct_paid}%</text>'
+                    f'</svg>'
+                    f'</div>'
+                    f'</div>',
                     unsafe_allow_html=True
                 )
 
-        st.write("")
-        disp_df = don_hang_df.copy()
-        list_title = "ĐƠN HÀNG CẦN XỬ LÝ GẦN ĐÂY"
-        if st.session_state.home_filter_category == "order":
-            disp_df = disp_df[disp_df["Trang_thai_Don"] == st.session_state.home_filter_value]
-            list_title = f"DANH SÁCH ĐƠN: {st.session_state.home_filter_value.upper()} ({len(disp_df)} đơn)"
-        elif st.session_state.home_filter_category == "pay":
-            disp_df = disp_df[disp_df["Trang_thai_TT"] == st.session_state.home_filter_value]
-            list_title = f"DANH SÁCH ĐƠN: {st.session_state.home_filter_value.upper()} ({len(disp_df)} đơn)"
-        else:
-            disp_df = disp_df.head(6)
+            # 2. Thẻ Danh sách đơn hàng (phẳng, gọn, căn lề chuẩn giống Transactions)
+            disp_df = don_hang_df.copy()
+            list_title = "Đơn hàng gần đây"
+            if st.session_state.home_filter_category == "order":
+                disp_df = disp_df[disp_df["Trang_thai_Don"] == st.session_state.home_filter_value]
+                list_title = f"Lọc giao hàng: {st.session_state.home_filter_value} ({len(disp_df)})"
+            elif st.session_state.home_filter_category == "pay":
+                disp_df = disp_df[disp_df["Trang_thai_TT"] == st.session_state.home_filter_value]
+                list_title = f"Lọc thanh toán: {st.session_state.home_filter_value} ({len(disp_df)})"
+            else:
+                disp_df = disp_df.head(6)
 
-        ch1, ch2 = st.columns([3, 1])
-        ch1.markdown(f"<div style='font-size:14px;font-weight:700;color:#15503F;'>📋 {list_title}</div>", unsafe_allow_html=True)
-        if st.session_state.home_filter_category and ch2.button("✖ Bỏ lọc", key="btn_clear_hf", use_container_width=True):
-            st.session_state.home_filter_category = st.session_state.home_filter_value = st.session_state.selected_order = None; st.rerun()
-
-        disp_df = disp_df.sort_values("Ma_don", ascending=False)
-        for _, r in disp_df.iterrows():
-            kh_info = get_kh_dict_fast(safe_str(r.get("Ma_KH")))
-            ten_npp_disp = safe_str(kh_info.get("Ten_NPP")) or safe_str(r.get("Ma_KH")) or "Chưa có tên NPP"
-            is_exp = (st.session_state.selected_order == r["Ma_don"])
             with st.container(border=True):
-                cl, cr = st.columns([2.6, 1.4])
-                cl.markdown(f'<div class="order-code-compact">{r["Ma_don"]}</div><div class="order-cust-compact">NPP {ten_npp_disp}</div><div class="order-value-compact">{money(order_total(r["Ma_don"]))}</div>', unsafe_allow_html=True)
-                cr.markdown(f'<div style="text-align:right;margin-bottom:4px;">{order_status_badge_html(r.get("Trang_thai_Don"))} {payment_status_badge_html(r.get("Trang_thai_TT"))}</div>', unsafe_allow_html=True)
-                if cr.button("Đóng chi tiết" if is_exp else "Xem chi tiết", key=f"hview_{r['Ma_don']}", use_container_width=True):
-                    st.session_state.selected_order = None if is_exp else r["Ma_don"]; st.rerun()
-            if is_exp: render_order_detail_inline(r["Ma_don"])
+                ch1, ch2 = st.columns([3.0, 1.0])
+                ch1.markdown(f"<div style='font-size:14.5px;font-weight:700;color:#0F172A;padding-top:4px;'>📋 {list_title}</div>", unsafe_allow_html=True)
+                if st.session_state.home_filter_category:
+                    if ch2.button("✖ Bỏ lọc", key="btn_clear_hf", use_container_width=True):
+                        st.session_state.home_filter_category = st.session_state.home_filter_value = st.session_state.selected_order = None
+                        st.rerun()
+                else:
+                    if ch2.button("Xem tất cả", key="btn_see_all_home", use_container_width=True):
+                        st.session_state.nav = "📦 Đơn hàng"
+                        st.rerun()
 
-    if st.button("+ Tạo đơn mới", key="home_new_o", type="primary", use_container_width=True):
-        st.session_state.nav = "➕ Lên đơn"; st.rerun()
+                disp_df = disp_df.sort_values("Ma_don", ascending=False)
+                for idx_h, (_, r) in enumerate(disp_df.iterrows()):
+                    if idx_h > 0:
+                        st.markdown('<div class="tx-row-divider"></div>', unsafe_allow_html=True)
+                    kh_info = get_kh_dict_fast(safe_str(r.get("Ma_KH")))
+                    ten_npp_disp = safe_str(kh_info.get("Ten_NPP")) or safe_str(r.get("Ma_KH")) or "Chưa có tên NPP"
+                    is_exp = (st.session_state.selected_order == r["Ma_don"])
+                    cl, cm, cr = st.columns([1.7, 1.5, 0.9])
+                    cl.markdown(f'<div class="order-code-compact">{r["Ma_don"]}</div><div class="order-cust-compact">{ten_npp_disp}</div>', unsafe_allow_html=True)
+                    cm.markdown(
+                        f'<div style="padding-top:2px;">{order_status_badge_html(r.get("Trang_thai_Don"))} {payment_status_badge_html(r.get("Trang_thai_TT"))}</div>'
+                        f'<div class="order-value-compact" style="margin-top:2px;">{money(order_total(r["Ma_don"]))}</div>',
+                        unsafe_allow_html=True
+                    )
+                    if cr.button("Đóng" if is_exp else "Chi tiết", key=f"hview_{r['Ma_don']}", use_container_width=True):
+                        st.session_state.selected_order = None if is_exp else r["Ma_don"]
+                        st.rerun()
+                    if is_exp:
+                        render_order_detail_inline(r["Ma_don"])
 
 elif nav == "📦 Đơn hàng":
     banner("Danh sách đơn hàng")
