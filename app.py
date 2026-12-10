@@ -976,6 +976,38 @@ def serial_to_date(v):
         return (pd.Timestamp("1899-12-30") + pd.Timedelta(days=float(v))).date()
     except Exception: return None
 
+def build_time_filter_options(dt_series):
+    """Tạo danh sách lọc thời gian gồm: Tất cả, Tháng, Quý, Năm (sắp xếp mới nhất trước)."""
+    opts = ["Tất cả thời gian"]
+    valid_dt = pd.to_datetime(dt_series, errors="coerce").dropna()
+    if valid_dt.empty:
+        return opts
+    for m in valid_dt.dt.to_period("M").drop_duplicates().sort_values(ascending=False):
+        opts.append(f"Tháng {m.month:02d}/{m.year}")
+    for q in valid_dt.dt.to_period("Q").drop_duplicates().sort_values(ascending=False):
+        opts.append(f"Quý {q.quarter}/{q.year}")
+    for y in valid_dt.dt.year.drop_duplicates().sort_values(ascending=False):
+        y_str = f"Năm {int(y)}"
+        if y_str not in opts:
+            opts.append(y_str)
+    return opts
+
+def apply_time_filter_df(df, dt_series, sel_time):
+    """Lọc DataFrame theo lựa chọn Tất cả / Tháng / Quý / Năm."""
+    if df.empty or not sel_time or sel_time == "Tất cả thời gian":
+        return df
+    dt_s = pd.to_datetime(dt_series, errors="coerce")
+    if sel_time.startswith("Tháng "):
+        m_val, y_val = map(int, sel_time.replace("Tháng ", "").strip().split("/"))
+        return df[(dt_s.dt.month == m_val) & (dt_s.dt.year == y_val)]
+    if sel_time.startswith("Quý "):
+        q_val, y_val = map(int, sel_time.replace("Quý ", "").strip().split("/"))
+        return df[(dt_s.dt.quarter == q_val) & (dt_s.dt.year == y_val)]
+    if sel_time.startswith("Năm "):
+        y_val = int(sel_time.replace("Năm ", "").strip())
+        return df[dt_s.dt.year == y_val]
+    return df
+
 SHEET_NAMES = ["San_pham", "Khach_hang", "Nhan_vien", "Lich_su_gia", "Don_hang", "Chi_tiet_don_hang", "Hoa_don_VAT"]
 
 def read_all_sheets_batch(names):
@@ -1555,11 +1587,34 @@ if nav == "🏠 Trang chủ":
         banner("Xin chào, Coco!", subtitle="Chưa có đơn hàng nào trong hệ thống", show_new_btn=True)
         st.info("Chưa có đơn hàng nào.")
     else:
-        pending_delivery = don_hang_df[don_hang_df["Trang_thai_Don"].isin(["Lên đơn", "Gửi kho", "Đang giao"])]
-        counts_order = don_hang_df["Trang_thai_Don"].value_counts()
-        counts_pay = don_hang_df["Trang_thai_TT"].value_counts()
+        home_time_options = build_time_filter_options(don_hang_df["Ngay_len_don"])
 
-        tot_orders_all = len(don_hang_df)
+        # Thanh trên cùng: Tiêu đề trái | Bộ lọc Năm/Quý/Tháng | Nút Tạo đơn mới phải
+        h_top1, h_top_time, h_top2 = st.columns([2.4, 1.25, 0.95])
+        h_top1.markdown(
+            '<div style="font-size:13.5px;font-weight:700;color:#15503F;padding-top:10px;">🏠 TỔNG QUAN VẬN HÀNH • VIFEX OMS</div>',
+            unsafe_allow_html=True
+        )
+        sel_home_time = h_top_time.selectbox(
+            "Kỳ thống kê",
+            home_time_options,
+            index=0,
+            key="home_hero_time",
+            label_visibility="collapsed"
+        )
+        with h_top2:
+            with st.container(key="btn_header_new_order"):
+                if st.button("➕ Tạo đơn mới", key="top_cta_new", use_container_width=True):
+                    st.session_state.nav = "➕ Lên đơn"
+                    st.rerun()
+
+        home_dh_df = apply_time_filter_df(don_hang_df, don_hang_df["Ngay_len_don"], sel_home_time)
+
+        pending_delivery = home_dh_df[home_dh_df["Trang_thai_Don"].isin(["Lên đơn", "Gửi kho", "Đang giao"])]
+        counts_order = home_dh_df["Trang_thai_Don"].value_counts()
+        counts_pay = home_dh_df["Trang_thai_TT"].value_counts()
+
+        tot_orders_all = len(home_dh_df)
         cnt_len_don = int(counts_order.get("Lên đơn", 0))
         cnt_gui_kho = int(counts_order.get("Gửi kho", 0))
         cnt_dang_giao = int(counts_order.get("Đang giao", 0))
@@ -1572,29 +1627,18 @@ if nav == "🏠 Trang chủ":
         pct_paid = int(round((cnt_paid / tot_orders_all) * 100)) if tot_orders_all else 0
         pct_unpaid = int(round((cnt_unpaid / tot_orders_all) * 100)) if tot_orders_all else 0
 
-        # Tính tổng giá trị đơn hàng hợp lệ nhanh từ _ORDER_TOTAL_MAP
-        valid_mask_home = don_hang_df["Trang_thai_Don"].isin(["Gửi kho", "Đang giao", "Đã giao"]) | don_hang_df["Trang_thai_TT"].astype(str).str.startswith("TT -")
-        valid_ids = don_hang_df.loc[valid_mask_home, "Ma_don"].astype(str).str.strip().tolist()
+        # Tính tổng giá trị đơn hàng hợp lệ nhanh từ _ORDER_TOTAL_MAP theo kỳ đang chọn
+        valid_mask_home = home_dh_df["Trang_thai_Don"].isin(["Gửi kho", "Đang giao", "Đã giao"]) | home_dh_df["Trang_thai_TT"].astype(str).str.startswith("TT -")
+        valid_ids = home_dh_df.loc[valid_mask_home, "Ma_don"].astype(str).str.strip().tolist()
         total_rev_home = sum(_ORDER_TOTAL_MAP.get(md, 0.0) for md in valid_ids)
-
-        # Thanh trên cùng: Tiêu đề trái | Nút Tạo đơn mới phải (thẳng hàng)
-        h_top1, h_top2 = st.columns([3.5, 1.0])
-        h_top1.markdown(
-            '<div style="font-size:13.5px;font-weight:700;color:#15503F;padding-top:10px;">🏠 TỔNG QUAN VẬN HÀNH • VIFEX OMS</div>',
-            unsafe_allow_html=True
-        )
-        with h_top2:
-            with st.container(key="btn_header_new_order"):
-                if st.button("➕ Tạo đơn mới", key="top_cta_new", use_container_width=True):
-                    st.session_state.nav = "➕ Lên đơn"
-                    st.rerun()
+        period_badge_txt = "toàn hệ thống" if sel_home_time == "Tất cả thời gian" else sel_home_time
 
         # HERO BANNER GLASSMORPHISM (4 THẺ KÍNH MỜ BẤM ĐƯỢC ĐỂ LỌC TRỰC TIẾP)
         with st.container(key="nexa_hero_box"):
             st.markdown(
                 f'<div class="nexa-hero-top">'
                 f'<div>'
-                f'<div class="nexa-hero-label">Xin chào, Coco • Doanh thu ghi nhận hệ thống</div>'
+                f'<div class="nexa-hero-label">Xin chào, Coco • Doanh thu ghi nhận ({period_badge_txt})</div>'
                 f'<div class="nexa-hero-balance">{money(total_rev_home)}</div>'
                 f'<div class="nexa-hero-sub">Hiện có <b>{cnt_ops} đơn đang vận hành</b> trên tổng số <b>{tot_orders_all} đơn</b> • <i>Bấm vào từng thẻ bên dưới để lọc nhanh</i></div>'
                 f'</div>'
@@ -1724,7 +1768,7 @@ if nav == "🏠 Trang chủ":
             # 2. Thẻ Danh sách đơn hàng (phẳng, gọn, căn lề chuẩn giống Transactions)
             UNPAID_PAY_STATES = ["Chưa thanh toán", "Chưa TT - Nháp", "Chưa TT - Đã VAT"]
             OPS_ORDER_STATES = ["Lên đơn", "Gửi kho", "Đang giao"]
-            disp_df = don_hang_df.sort_values("Ma_don", ascending=False).copy()
+            disp_df = home_dh_df.sort_values("Ma_don", ascending=False).copy()
             list_title = "Đơn hàng gần đây"
             handoff_ost = []
             handoff_pst = []
@@ -2121,15 +2165,8 @@ elif nav == "📊 Dashboard":
         valid_orders = merged[merged.apply(is_revenue_eligible, axis=1)].copy()
         valid_orders["Ngay_len_don_dt"] = pd.to_datetime(valid_orders["Ngay_len_don"], errors="coerce")
 
-        # Tạo danh sách bộ lọc thời gian
-        time_dash_options = ["Tất cả thời gian"]
-        valid_dates = valid_orders["Ngay_len_don_dt"].dropna()
-        if not valid_dates.empty:
-            for m in valid_dates.dt.to_period("M").drop_duplicates().sort_values(ascending=False):
-                time_dash_options.append(f"Tháng {m.month:02d}/{m.year}")
-            for y in valid_dates.dt.year.drop_duplicates().sort_values(ascending=False):
-                if f"Năm {y}" not in time_dash_options:
-                    time_dash_options.append(f"Năm {y}")
+        # Tạo danh sách bộ lọc thời gian (Tất cả • Tháng • Quý • Năm)
+        time_dash_options = build_time_filter_options(valid_orders["Ngay_len_don_dt"])
 
         # Danh sách Nhóm danh mục
         col_dm = next((c for c in san_pham_df.columns if "nhom" in str(c).lower() or "danh_muc" in str(c).lower()), "Nhom_danh_muc")
@@ -2167,14 +2204,8 @@ elif nav == "📊 Dashboard":
         if sel_dash_pst and not filtered_df.empty:
             filtered_df = filtered_df[filtered_df["Trang_thai_TT"].isin(sel_dash_pst)]
 
-        # Lọc theo thời gian
-        if sel_time != "Tất cả thời gian":
-            if sel_time.startswith("Tháng "):
-                m_val, y_val = map(int, sel_time.replace("Tháng ", "").strip().split("/"))
-                filtered_df = filtered_df[(filtered_df["Ngay_len_don_dt"].dt.month == m_val) & (filtered_df["Ngay_len_don_dt"].dt.year == y_val)]
-            elif sel_time.startswith("Năm "):
-                y_val = int(sel_time.replace("Năm ", "").strip())
-                filtered_df = filtered_df[filtered_df["Ngay_len_don_dt"].dt.year == y_val]
+        # Lọc theo thời gian (Tháng / Quý / Năm)
+        filtered_df = apply_time_filter_df(filtered_df, filtered_df["Ngay_len_don_dt"], sel_time)
 
         # Ghép thông tin sản phẩm và nhóm danh mục
         if not filtered_df.empty:
