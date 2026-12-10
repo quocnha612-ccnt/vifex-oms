@@ -1170,6 +1170,47 @@ def update_order_both_statuses(ma_don, new_order_status, new_payment_status):
     if updates: ctdh_ws.batch_update(updates, value_input_option="USER_ENTERED")
     refresh()
 
+def bulk_update_order_statuses(ma_don_list, new_order_status=None, new_payment_status=None):
+    """Cập nhật hàng loạt trạng thái giao hàng và/hoặc thanh toán cho nhiều đơn bằng batch_update."""
+    targets = {str(m).strip() for m in ma_don_list if str(m).strip()}
+    if not targets or (not new_order_status and not new_payment_status):
+        return 0
+    today = (datetime.utcnow() + timedelta(hours=7)).strftime("%Y-%m-%d")
+    don_hang_ws = get_ws("Don_hang")
+    headers = don_hang_ws.row_values(1)
+    col_pay = (headers.index("Trang_thai_TT") + 1) if "Trang_thai_TT" in headers else 11
+
+    dh_col1 = don_hang_ws.col_values(1)
+    dh_updates = []
+    updated_count = 0
+    for r_idx, v in enumerate(dh_col1, start=1):
+        if r_idx == 1:
+            continue
+        if str(v).strip() in targets:
+            updated_count += 1
+            if new_order_status:
+                dh_updates.append({"range": gspread.utils.rowcol_to_a1(r_idx, 5), "values": [[new_order_status]]})
+            dh_updates.append({"range": gspread.utils.rowcol_to_a1(r_idx, 8), "values": [[today]]})
+            if new_payment_status:
+                dh_updates.append({"range": gspread.utils.rowcol_to_a1(r_idx, col_pay), "values": [[new_payment_status]]})
+
+    if dh_updates:
+        don_hang_ws.batch_update(dh_updates, value_input_option="USER_ENTERED")
+
+    if new_order_status:
+        ctdh_ws = get_ws("Chi_tiet_don_hang")
+        ma_don_col = ctdh_ws.col_values(2)
+        ct_updates = [
+            {"range": gspread.utils.rowcol_to_a1(i, 10), "values": [[new_order_status]]}
+            for i, v in enumerate(ma_don_col, start=1)
+            if i > 1 and str(v).strip() in targets
+        ]
+        if ct_updates:
+            ctdh_ws.batch_update(ct_updates, value_input_option="USER_ENTERED")
+
+    refresh()
+    return updated_count
+
 def delete_order_completely(ma_don):
     try:
         ws = get_ws("Chi_tiet_don_hang")
@@ -1999,13 +2040,81 @@ elif nav == "📦 Đơn hàng":
             b_data, m_type, ext = st.session_state.excel_payload
             cd3.download_button("📥 Tải Excel", data=b_data, file_name=f"VIFEX_DonHang_{date.today().strftime('%Y%m%d')}.{ext}", mime=m_type, key="btn_dl_excel", use_container_width=True)
 
+    if "bulk_selected_orders" not in st.session_state:
+        st.session_state.bulk_selected_orders = set()
+    if "bulk_update_msg" in st.session_state:
+        st.success(st.session_state.bulk_update_msg)
+        del st.session_state.bulk_update_msg
+
     paged_view_df = view_df.head(st.session_state.orders_show_limit) if not view_df.empty else view_df
+    visible_ma_dons = [str(x).strip() for x in paged_view_df["Ma_don"].tolist()] if not paged_view_df.empty else []
+
+    # Thanh chọn nhanh nhiều đơn
+    if not paged_view_df.empty:
+        bs1, bs2, bs3 = st.columns([1.3, 1.1, 2.0])
+        if bs1.button(f"☑️ Chọn tất cả trang này ({len(visible_ma_dons)})", key="btn_bulk_sel_all", use_container_width=True):
+            for md in visible_ma_dons:
+                st.session_state.bulk_selected_orders.add(md)
+                st.session_state[f"chk_bulk_{md}"] = True
+            st.rerun()
+        if st.session_state.bulk_selected_orders:
+            if bs2.button(f"☐ Bỏ chọn ({len(st.session_state.bulk_selected_orders)})", key="btn_bulk_clear", use_container_width=True):
+                for md in list(st.session_state.bulk_selected_orders):
+                    st.session_state[f"chk_bulk_{md}"] = False
+                st.session_state.bulk_selected_orders = set()
+                st.rerun()
+
+    # Thanh công cụ thay đổi trạng thái hàng loạt (chỉ hiện khi có >= 1 đơn được chọn)
+    if st.session_state.bulk_selected_orders:
+        sel_list = sorted(st.session_state.bulk_selected_orders)
+        with st.container(border=True):
+            st.markdown(
+                f"<div style='font-size:13.5px;font-weight:700;color:#15503F;margin-bottom:6px;'>"
+                f"⚡ Đang chọn <b>{len(sel_list)}</b> đơn hàng — Thay đổi trạng thái hàng loạt</div>",
+                unsafe_allow_html=True
+            )
+            bc1, bc2, bc3 = st.columns([1.5, 1.5, 1.1])
+            bulk_new_ost = bc1.selectbox("📦 Tiến độ giao hàng", ["— Giữ nguyên —"] + ORDER_STATUSES, key="bulk_sel_ost")
+            bulk_new_pst = bc2.selectbox("💳 Thanh toán & VAT", ["— Giữ nguyên —"] + PAYMENT_STATUSES, key="bulk_sel_pst")
+            with bc3:
+                st.write("")
+                if st.button(f"💾 Áp dụng ({len(sel_list)} đơn)", key="btn_bulk_apply", type="primary", use_container_width=True):
+                    target_ost = None if bulk_new_ost == "— Giữ nguyên —" else bulk_new_ost
+                    target_pst = None if bulk_new_pst == "— Giữ nguyên —" else bulk_new_pst
+                    if not target_ost and not target_pst:
+                        st.warning("Vui lòng chọn ít nhất 1 trạng thái cần thay đổi.")
+                    else:
+                        cnt_ok = bulk_update_order_statuses(sel_list, new_order_status=target_ost, new_payment_status=target_pst)
+                        for md in sel_list:
+                            st.session_state[f"chk_bulk_{md}"] = False
+                        st.session_state.bulk_selected_orders = set()
+                        changed_parts = []
+                        if target_ost: changed_parts.append(f"Giao hàng → **{target_ost}**")
+                        if target_pst: changed_parts.append(f"Thanh toán → **{target_pst}**")
+                        st.session_state.bulk_update_msg = f"Đã cập nhật hàng loạt **{cnt_ok}** đơn hàng ({', '.join(changed_parts)})."
+                        st.rerun()
+
     for _, r in paged_view_df.iterrows():
+        ma_don_row = str(r["Ma_don"]).strip()
         kh_info = get_kh_dict_fast(safe_str(r.get("Ma_KH")))
         ten_npp_disp = safe_str(kh_info.get("Ten_NPP")) or safe_str(r.get("Ma_KH")) or "Chưa có tên NPP"
         is_exp = (st.session_state.selected_order == r["Ma_don"])
         with st.container(border=True):
-            cl, cr = st.columns([2.6, 1.4])
+            c_chk, cl, cr = st.columns([0.28, 2.35, 1.37])
+            with c_chk:
+                st.write("")
+                checked = st.checkbox(
+                    "Chọn",
+                    value=(ma_don_row in st.session_state.bulk_selected_orders),
+                    key=f"chk_bulk_{ma_don_row}",
+                    label_visibility="collapsed"
+                )
+                if checked and ma_don_row not in st.session_state.bulk_selected_orders:
+                    st.session_state.bulk_selected_orders.add(ma_don_row)
+                    st.rerun()
+                elif not checked and ma_don_row in st.session_state.bulk_selected_orders:
+                    st.session_state.bulk_selected_orders.discard(ma_don_row)
+                    st.rerun()
             cl.markdown(f'<div class="order-code-compact">{r["Ma_don"]}</div><div class="order-cust-compact">NPP {ten_npp_disp}</div><div class="order-value-compact">{money(order_total(r["Ma_don"]))}</div>', unsafe_allow_html=True)
             cr.markdown(f'<div style="text-align:right;margin-bottom:4px;">{order_status_badge_html(r.get("Trang_thai_Don"))} {payment_status_badge_html(r.get("Trang_thai_TT"))}</div>', unsafe_allow_html=True)
             if cr.button("Đóng chi tiết" if is_exp else "Xem chi tiết", key=f"lview_{r['Ma_don']}", use_container_width=True):
