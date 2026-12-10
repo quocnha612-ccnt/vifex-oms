@@ -436,20 +436,18 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 }
 
 /* === HERO BANNER GLASSMORPHISM (PHONG CÁCH NEXABANK - MÀU VIFEX) === */
-.nexa-hero {
-    background: linear-gradient(125deg, #E7F5EE 0%, #D3ECE0 52%, #FCEEEE 100%);
-    border: 1px solid #D5E8DF;
-    border-radius: 20px;
-    padding: 20px 24px 18px 24px;
-    margin-bottom: 12px;
-    position: relative;
-    overflow: hidden;
+div[class*="st-key-nexa_hero_box"] {
+    background: linear-gradient(125deg, #E7F5EE 0%, #D3ECE0 52%, #FCEEEE 100%) !important;
+    border: 1px solid #D5E8DF !important;
+    border-radius: 20px !important;
+    padding: 18px 22px 14px 22px !important;
+    margin-bottom: 12px !important;
 }
 .nexa-hero-top {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    margin-bottom: 14px;
+    margin-bottom: 6px;
 }
 .nexa-hero-label {
     font-size: 13px;
@@ -469,20 +467,41 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     color: #475569;
     margin-top: 4px;
 }
-.nexa-glass-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-    margin-top: 14px;
-}
 .nexa-glass-card {
-    background: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.76);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.9);
+    border: 1.5px solid rgba(255, 255, 255, 0.92);
     border-radius: 14px;
     padding: 12px 14px;
+    min-height: 76px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     box-shadow: 0 2px 10px rgba(21, 80, 63, 0.04);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.nexa-glass-card.active-green {
+    background: rgba(255, 255, 255, 0.96);
+    border: 2px solid #15503F;
+    box-shadow: 0 4px 14px rgba(21, 80, 63, 0.18);
+}
+.nexa-glass-card.active-red {
+    background: rgba(255, 255, 255, 0.96);
+    border: 2px solid #D92B2B;
+    box-shadow: 0 4px 14px rgba(217, 43, 43, 0.18);
+}
+div[class*="st-key-btn_hero_kpi_"] {
+    margin-top: -78px !important;
+    opacity: 0 !important;
+    position: relative;
+    z-index: 5;
+}
+div[class*="st-key-btn_hero_kpi_"] button {
+    height: 76px !important;
+    min-height: 76px !important;
+    width: 100% !important;
+    cursor: pointer !important;
 }
 .nexa-glass-title {
     font-size: 12px;
@@ -865,11 +884,16 @@ div[data-testid="stDataFrame"] {
         padding-left: 0.75rem !important;
         padding-right: 0.75rem !important;
     }
-    .nexa-glass-grid {
+    div[class*="st-key-nexa_hero_box"] { padding: 14px 14px 10px 14px !important; }
+    div[class*="st-key-hero_kpi_grid"] div[data-testid="stHorizontalBlock"] {
+        display: grid !important;
         grid-template-columns: repeat(2, 1fr) !important;
         gap: 8px !important;
     }
-    .nexa-hero { padding: 14px 14px !important; }
+    div[class*="st-key-hero_kpi_grid"] div[data-testid="stColumn"] {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
     .nexa-hero-balance { font-size: 24px !important; }
     .nexa-gauge-wrap { flex-direction: column; align-items: flex-start; }
     div[class*="st-key-home_order_grid"] div[data-testid="stHorizontalBlock"],
@@ -1565,25 +1589,46 @@ if nav == "🏠 Trang chủ":
                     st.session_state.nav = "➕ Lên đơn"
                     st.rerun()
 
-        # HERO BANNER GLASSMORPHISM (4 THẺ KÍNH MỜ THẲNG HÀNG TUYỆT ĐỐI)
-        st.markdown(
-            f'<div class="nexa-hero">'
-            f'<div class="nexa-hero-top">'
-            f'<div>'
-            f'<div class="nexa-hero-label">Xin chào, Coco • Doanh thu ghi nhận hệ thống</div>'
-            f'<div class="nexa-hero-balance">{money(total_rev_home)}</div>'
-            f'<div class="nexa-hero-sub">Hiện có <b>{cnt_ops} đơn đang vận hành</b> trên tổng số <b>{tot_orders_all} đơn</b></div>'
-            f'</div>'
-            f'</div>'
-            f'<div class="nexa-glass-grid">'
-            f'<div class="nexa-glass-card"><div class="nexa-glass-title">Tổng đơn hàng</div><div class="nexa-glass-row"><span class="nexa-glass-val">{tot_orders_all}</span><span class="nexa-pill-g">Hệ thống</span></div></div>'
-            f'<div class="nexa-glass-card"><div class="nexa-glass-title">Đang vận hành</div><div class="nexa-glass-row"><span class="nexa-glass-val" style="color:#15503F;">{cnt_ops}</span><span class="nexa-pill-g">Đang xử lý</span></div></div>'
-            f'<div class="nexa-glass-card"><div class="nexa-glass-title">Đã giao xong</div><div class="nexa-glass-row"><span class="nexa-glass-val" style="color:#15503F;">{cnt_da_giao}</span><span class="nexa-pill-g">{pct_done}%</span></div></div>'
-            f'<div class="nexa-glass-card"><div class="nexa-glass-title">Chờ thanh toán</div><div class="nexa-glass-row"><span class="nexa-glass-val" style="color:#D92B2B;">{cnt_unpaid}</span><span class="nexa-pill-r">{pct_unpaid}% nợ</span></div></div>'
-            f'</div>'
-            f'</div>',
-            unsafe_allow_html=True
-        )
+        # HERO BANNER GLASSMORPHISM (4 THẺ KÍNH MỜ BẤM ĐƯỢC ĐỂ LỌC TRỰC TIẾP)
+        with st.container(key="nexa_hero_box"):
+            st.markdown(
+                f'<div class="nexa-hero-top">'
+                f'<div>'
+                f'<div class="nexa-hero-label">Xin chào, Coco • Doanh thu ghi nhận hệ thống</div>'
+                f'<div class="nexa-hero-balance">{money(total_rev_home)}</div>'
+                f'<div class="nexa-hero-sub">Hiện có <b>{cnt_ops} đơn đang vận hành</b> trên tổng số <b>{tot_orders_all} đơn</b> • <i>Bấm vào từng thẻ bên dưới để lọc nhanh</i></div>'
+                f'</div>'
+                f'</div>',
+                unsafe_allow_html=True
+            )
+            with st.container(key="hero_kpi_grid"):
+                hk_cols = st.columns(4)
+                hero_cards = [
+                    ("all", "Tổng đơn hàng", tot_orders_all, "Hệ thống", "#0F172A", "nexa-pill-g", "active-green"),
+                    ("ops", "Đang vận hành", cnt_ops, "Đang xử lý", "#15503F", "nexa-pill-g", "active-green"),
+                    ("done", "Đã giao xong", cnt_da_giao, f"{pct_done}%", "#15503F", "nexa-pill-g", "active-green"),
+                    ("unpaid", "Chờ thanh toán", cnt_unpaid, f"{pct_unpaid}% nợ", "#D92B2B", "nexa-pill-r", "active-red"),
+                ]
+                for idx_hk, (hk_val, hk_title, hk_num, hk_badge, hk_color, hk_pill_cls, hk_act_cls) in enumerate(hero_cards):
+                    is_hk_act = (st.session_state.home_filter_category == "hero" and st.session_state.home_filter_value == hk_val)
+                    card_cls = f"nexa-glass-card {hk_act_cls}" if is_hk_act else "nexa-glass-card"
+                    check_mark = " ✓" if is_hk_act else ""
+                    with hk_cols[idx_hk]:
+                        st.markdown(
+                            f'<div class="{card_cls}">'
+                            f'<div class="nexa-glass-title">{hk_title}{check_mark}</div>'
+                            f'<div class="nexa-glass-row">'
+                            f'<span class="nexa-glass-val" style="color:{hk_color};">{hk_num}</span>'
+                            f'<span class="{hk_pill_cls}">{hk_badge}</span>'
+                            f'</div></div>',
+                            unsafe_allow_html=True
+                        )
+                        with st.container(key=f"btn_hero_kpi_{hk_val}"):
+                            if st.button(hk_title, key=f"act_hero_kpi_{hk_val}", use_container_width=True):
+                                st.session_state.home_filter_category = None if is_hk_act else "hero"
+                                st.session_state.home_filter_value = None if is_hk_act else hk_val
+                                st.session_state.selected_order = None
+                                st.rerun()
 
         # BỐ CỤC 2 CỘT CHÍNH (TRÁI 1 : PHẢI 1.45 - CĂN LỀ THẲNG HÀNG GIỐNG NEXABANK)
         col_left, col_right = st.columns([1.05, 1.45], gap="medium")
@@ -1677,48 +1722,95 @@ if nav == "🏠 Trang chủ":
                 )
 
             # 2. Thẻ Danh sách đơn hàng (phẳng, gọn, căn lề chuẩn giống Transactions)
-            disp_df = don_hang_df.copy()
+            UNPAID_PAY_STATES = ["Chưa thanh toán", "Chưa TT - Nháp", "Chưa TT - Đã VAT"]
+            OPS_ORDER_STATES = ["Lên đơn", "Gửi kho", "Đang giao"]
+            disp_df = don_hang_df.sort_values("Ma_don", ascending=False).copy()
             list_title = "Đơn hàng gần đây"
-            if st.session_state.home_filter_category == "order":
+            handoff_ost = []
+            handoff_pst = []
+
+            if st.session_state.home_filter_category == "hero":
+                hv = st.session_state.home_filter_value
+                if hv == "all":
+                    list_title = f"Tất cả đơn hệ thống ({len(disp_df)})"
+                elif hv == "ops":
+                    disp_df = disp_df[disp_df["Trang_thai_Don"].isin(OPS_ORDER_STATES)]
+                    list_title = f"Đang vận hành ({len(disp_df)})"
+                    handoff_ost = list(OPS_ORDER_STATES)
+                elif hv == "done":
+                    disp_df = disp_df[disp_df["Trang_thai_Don"] == "Đã giao"]
+                    list_title = f"Đã giao xong ({len(disp_df)})"
+                    handoff_ost = ["Đã giao"]
+                elif hv == "unpaid":
+                    disp_df = disp_df[disp_df["Trang_thai_TT"].isin(UNPAID_PAY_STATES)]
+                    list_title = f"Chờ thanh toán ({len(disp_df)})"
+                    handoff_pst = list(UNPAID_PAY_STATES)
+            elif st.session_state.home_filter_category == "order":
                 disp_df = disp_df[disp_df["Trang_thai_Don"] == st.session_state.home_filter_value]
                 list_title = f"Lọc giao hàng: {st.session_state.home_filter_value} ({len(disp_df)})"
+                handoff_ost = [st.session_state.home_filter_value]
             elif st.session_state.home_filter_category == "pay":
                 disp_df = disp_df[disp_df["Trang_thai_TT"] == st.session_state.home_filter_value]
                 list_title = f"Lọc thanh toán: {st.session_state.home_filter_value} ({len(disp_df)})"
-            else:
-                disp_df = disp_df.head(6)
+                handoff_pst = [st.session_state.home_filter_value]
+
+            total_matched_home = len(disp_df)
+            HOME_FILTER_LIMIT = 12 if st.session_state.home_filter_category else 6
+            shown_home_df = disp_df.head(HOME_FILTER_LIMIT)
+
+            def _jump_to_orders_with_filter():
+                st.session_state["f_oq"] = ""
+                st.session_state["f_time"] = "Tất cả"
+                st.session_state["f_npp"] = "Tất cả"
+                st.session_state["f_sale_o"] = "Tất cả"
+                st.session_state["f_ost"] = handoff_ost
+                st.session_state["f_pst"] = handoff_pst
+                st.session_state.selected_order = None
+                st.session_state.nav = "📦 Đơn hàng"
+                st.rerun()
 
             with st.container(border=True):
-                ch1, ch2 = st.columns([3.0, 1.0])
-                ch1.markdown(f"<div style='font-size:14.5px;font-weight:700;color:#0F172A;padding-top:4px;'>📋 {list_title}</div>", unsafe_allow_html=True)
                 if st.session_state.home_filter_category:
-                    if ch2.button("✖ Bỏ lọc", key="btn_clear_hf", use_container_width=True):
+                    ch1, ch2, ch3 = st.columns([2.2, 1.35, 0.85])
+                    ch1.markdown(f"<div style='font-size:14.5px;font-weight:700;color:#0F172A;padding-top:4px;'>📋 {list_title}</div>", unsafe_allow_html=True)
+                    if ch2.button("📦 Tab Đơn hàng", key="btn_open_orders_filtered", use_container_width=True):
+                        _jump_to_orders_with_filter()
+                    if ch3.button("✖ Bỏ lọc", key="btn_clear_hf", use_container_width=True):
                         st.session_state.home_filter_category = st.session_state.home_filter_value = st.session_state.selected_order = None
                         st.rerun()
                 else:
+                    ch1, ch2 = st.columns([3.0, 1.0])
+                    ch1.markdown(f"<div style='font-size:14.5px;font-weight:700;color:#0F172A;padding-top:4px;'>📋 {list_title}</div>", unsafe_allow_html=True)
                     if ch2.button("Xem tất cả", key="btn_see_all_home", use_container_width=True):
-                        st.session_state.nav = "📦 Đơn hàng"
-                        st.rerun()
+                        _jump_to_orders_with_filter()
 
-                disp_df = disp_df.sort_values("Ma_don", ascending=False)
-                for idx_h, (_, r) in enumerate(disp_df.iterrows()):
-                    if idx_h > 0:
+                if shown_home_df.empty:
+                    st.info("Không có đơn hàng nào trong nhóm này.")
+                else:
+                    for idx_h, (_, r) in enumerate(shown_home_df.iterrows()):
+                        if idx_h > 0:
+                            st.markdown('<div class="tx-row-divider"></div>', unsafe_allow_html=True)
+                        kh_info = get_kh_dict_fast(safe_str(r.get("Ma_KH")))
+                        ten_npp_disp = safe_str(kh_info.get("Ten_NPP")) or safe_str(r.get("Ma_KH")) or "Chưa có tên NPP"
+                        is_exp = (st.session_state.selected_order == r["Ma_don"])
+                        cl, cm, cr = st.columns([1.7, 1.5, 0.9])
+                        cl.markdown(f'<div class="order-code-compact">{r["Ma_don"]}</div><div class="order-cust-compact">{ten_npp_disp}</div>', unsafe_allow_html=True)
+                        cm.markdown(
+                            f'<div style="padding-top:2px;">{order_status_badge_html(r.get("Trang_thai_Don"))} {payment_status_badge_html(r.get("Trang_thai_TT"))}</div>'
+                            f'<div class="order-value-compact" style="margin-top:2px;">{money(order_total(r["Ma_don"]))}</div>',
+                            unsafe_allow_html=True
+                        )
+                        if cr.button("Đóng" if is_exp else "Chi tiết", key=f"hview_{r['Ma_don']}", use_container_width=True):
+                            st.session_state.selected_order = None if is_exp else r["Ma_don"]
+                            st.rerun()
+                        if is_exp:
+                            render_order_detail_inline(r["Ma_don"])
+
+                    if st.session_state.home_filter_category and total_matched_home > HOME_FILTER_LIMIT:
                         st.markdown('<div class="tx-row-divider"></div>', unsafe_allow_html=True)
-                    kh_info = get_kh_dict_fast(safe_str(r.get("Ma_KH")))
-                    ten_npp_disp = safe_str(kh_info.get("Ten_NPP")) or safe_str(r.get("Ma_KH")) or "Chưa có tên NPP"
-                    is_exp = (st.session_state.selected_order == r["Ma_don"])
-                    cl, cm, cr = st.columns([1.7, 1.5, 0.9])
-                    cl.markdown(f'<div class="order-code-compact">{r["Ma_don"]}</div><div class="order-cust-compact">{ten_npp_disp}</div>', unsafe_allow_html=True)
-                    cm.markdown(
-                        f'<div style="padding-top:2px;">{order_status_badge_html(r.get("Trang_thai_Don"))} {payment_status_badge_html(r.get("Trang_thai_TT"))}</div>'
-                        f'<div class="order-value-compact" style="margin-top:2px;">{money(order_total(r["Ma_don"]))}</div>',
-                        unsafe_allow_html=True
-                    )
-                    if cr.button("Đóng" if is_exp else "Chi tiết", key=f"hview_{r['Ma_don']}", use_container_width=True):
-                        st.session_state.selected_order = None if is_exp else r["Ma_don"]
-                        st.rerun()
-                    if is_exp:
-                        render_order_detail_inline(r["Ma_don"])
+                        st.caption(f"Đang hiển thị **{HOME_FILTER_LIMIT}/{total_matched_home}** đơn mới nhất trong nhóm lọc.")
+                        if st.button(f"📦 Xem đủ {total_matched_home} đơn ở tab Đơn hàng (lọc sâu & xuất Excel)", key="btn_more_to_orders", use_container_width=True):
+                            _jump_to_orders_with_filter()
 
 elif nav == "📦 Đơn hàng":
     banner("Danh sách đơn hàng")
