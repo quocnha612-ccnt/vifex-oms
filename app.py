@@ -613,13 +613,25 @@ div[class*="st-key-btn_header_new_order"] button:hover {
     border-color: #B91C1C !important;
 }
 
-/* Input, Selectbox, Expander, Dataframe */
+/* Input, Selectbox, Expander, Dataframe - Ép nền trắng sạch, không bị ám xanh từ config.toml */
 div[data-baseweb="select"] > div,
+div[data-baseweb="select"] > div > div,
+div[data-baseweb="input"],
 div[data-baseweb="input"] > div,
-div[data-baseweb="base-input"] {
+div[data-baseweb="base-input"],
+div[data-baseweb="base-input"] > input,
+div[data-testid="stDateInput"] input,
+div[data-testid="stNumberInput"] input,
+div[data-testid="stTextInput"] input {
     border-radius: 10px !important;
-    background-color: #F8FAFC !important;
+    background-color: #FFFFFF !important;
     border-color: #E2E8F0 !important;
+    color: #0F172A !important;
+}
+div[data-testid="stNumberInput"] button {
+    background-color: #FFFFFF !important;
+    border-color: #E2E8F0 !important;
+    color: #0F172A !important;
 }
 div[data-testid="stExpander"] {
     background: #FFFFFF !important;
