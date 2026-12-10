@@ -280,16 +280,20 @@ def get_local_product_pil_image(ma_sp, size=(44, 44), radius=6):
     except Exception:
         return None
 
+@st.cache_data(ttl=3600)
 def get_logo_base64():
-    candidates = ["logo.png", "2.png", os.path.join(os.path.dirname(__file__), "logo.png")]
+    base_dir = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
+    candidates = ["logo.png", "2.png", os.path.join(base_dir, "logo.png"), os.path.join(base_dir, "2.png")]
     for p in candidates:
         if os.path.exists(p):
             with open(p, "rb") as img_f:
                 return base64.b64encode(img_f.read()).decode()
     return None
 
+@st.cache_resource
 def get_qr_bank_image():
-    candidates = ["qr_bank.png", "qr.png", os.path.join(os.path.dirname(__file__), "qr_bank.png")]
+    base_dir = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
+    candidates = ["qr_bank.png", "qr.png", os.path.join(base_dir, "qr_bank.png"), os.path.join(base_dir, "qr.png")]
     for p in candidates:
         if os.path.exists(p):
             try:
@@ -473,14 +477,18 @@ def serial_to_date(v):
         return (pd.Timestamp("1899-12-30") + pd.Timedelta(days=float(v))).date()
     except Exception: return None
 
-SHEET_NAMES = ["San_pham", "Khach_hang", "Nhan_vien", "Lich_su_gia", "Don_hang", "Chi_tiet_don_hang"]
+SHEET_NAMES = ["San_pham", "Khach_hang", "Nhan_vien", "Lich_su_gia", "Don_hang", "Chi_tiet_don_hang", "Hoa_don_VAT"]
 
 def read_all_sheets_batch(names):
     sh = get_spreadsheet()
-    ranges = [f"{n}!A:Z" for n in names]
-    resp = sh.values_batch_get(ranges, params={"valueRenderOption": "UNFORMATTED_VALUE"})
+    existing_titles = {ws.title for ws in sh.worksheets()}
+    valid_names = [n for n in names if n in existing_titles]
+    ranges = [f"{n}!A:Z" for n in valid_names]
+    resp = sh.values_batch_get(ranges, params={"valueRenderOption": "UNFORMATTED_VALUE"}) if ranges else {"valueRanges": []}
+    vr_map = {n: vr for n, vr in zip(valid_names, resp.get("valueRanges", []))}
     result = {}
-    for n, vr in zip(names, resp.get("valueRanges", [])):
+    for n in names:
+        vr = vr_map.get(n, {})
         values = vr.get("values", [])
         if not values:
             result[n] = pd.DataFrame()
@@ -499,7 +507,7 @@ def to_date_col(df, col):
     if col in df.columns: df[col] = df[col].apply(serial_to_date)
     return df
 
-@st.cache_data(ttl=60)
+@st.cache_data(ttl=300)
 def load_data():
     raw = read_all_sheets_batch(SHEET_NAMES)
     san_pham_df = raw["San_pham"]
@@ -508,6 +516,7 @@ def load_data():
     lich_su_gia_df = to_date_col(to_date_col(raw["Lich_su_gia"], "Ngay_bat_dau"), "Ngay_ket_thuc")
     don_hang_df = to_date_col(raw["Don_hang"], "Ngay_len_don")
     ctdh_df = raw["Chi_tiet_don_hang"]
+    vat_df = raw.get("Hoa_don_VAT", pd.DataFrame())
 
     if not khach_hang_df.empty:
         if "Ma_KH" not in khach_hang_df.columns:
@@ -541,7 +550,7 @@ def load_data():
 
     return {
         "san_pham": san_pham_df, "khach_hang": khach_hang_df, "nhan_vien": nhan_vien_df,
-        "lich_su_gia": lich_su_gia_df, "don_hang": don_hang_df, "ctdh": ctdh_df
+        "lich_su_gia": lich_su_gia_df, "don_hang": don_hang_df, "ctdh": ctdh_df, "vat": vat_df
     }
 
 def get_ws(name): return get_spreadsheet().worksheet(name)
@@ -618,6 +627,19 @@ def get_vat_sheet():
         ws.append_row(["Ma_HD_VAT", "Ma_don", "Ma_KH", "Ten_file", "Ngay_tai_len", "Link_Drive"])
         return ws
 
+def get_vat_link_from_df(ma_don, vat_df):
+    if vat_df is None or vat_df.empty or "Ma_don" not in vat_df.columns:
+        return None
+    target = str(ma_don).strip()
+    matched = vat_df[vat_df["Ma_don"].astype(str).str.strip() == target]
+    if matched.empty:
+        return None
+    for _, r in matched.iterrows():
+        l = safe_str(r.get("Link_Drive")) or safe_str(r.get("Link_file_PDF"))
+        if l.startswith("http"):
+            return l
+    return None
+
 def get_vat_link_from_sheet(ma_don):
     try:
         for r in get_vat_sheet().get_all_records():
@@ -684,7 +706,7 @@ def draw_wrapped_text(d, pos, text, font, fill, max_width, line_spacing=6):
         y += (d.textbbox((0, 0), l, font=font)[3] - d.textbbox((0, 0), l, font=font)[1]) + line_spacing
     return y
 
-def generate_order_slip(ma_don, order_row, items_df, kh_dict, include_images=True):
+def _render_order_slip_bytes(ma_don, order_row, items_df, kh_dict, include_images=True):
     W = 930 if include_images else 860
     row_h = 54 if include_images else 34
     thumb_sz = 44
@@ -782,6 +804,39 @@ def generate_order_slip(ma_don, order_row, items_df, kh_dict, include_images=Tru
     img.crop((0, 0, W, max(y + 20, 320))).save(buf, format="PNG")
     return buf.getvalue()
 
+@st.cache_data(ttl=300, show_spinner=False)
+def _cached_order_slip_bytes(cache_key, ma_don, order_row, items_df, kh_dict, include_images):
+    return _render_order_slip_bytes(ma_don, order_row, items_df, kh_dict, include_images=include_images)
+
+def generate_order_slip(ma_don, order_row, items_df, kh_dict, include_images=True):
+    items_sig = tuple(
+        (
+            safe_str(r.get("Ma_SP")),
+            safe_str(r.get("Ten_SP")),
+            float(r.get("SL_dat", 0) or 0),
+            float(r.get("Tang", 0) or 0),
+            float(r.get("Don_gia_ap_dung", 0) or 0),
+            float(r.get("Chiet_khau", 0) or 0),
+            float(r.get("Thanh_tien", 0) or 0),
+        )
+        for _, r in items_df.iterrows()
+    )
+    order_sig = (
+        safe_str(order_row.get("Ngay_len_don")),
+        safe_str(order_row.get("Hinh_thuc_thanh_toan")),
+        safe_str(order_row.get("Ghi_chu_thanh_toan")),
+    )
+    kh_sig = (
+        safe_str(kh_dict.get("Ten_cong_ty_GPKD")),
+        safe_str(kh_dict.get("Ten_NPP")),
+        safe_str(kh_dict.get("Dia_chi_giao_phu")),
+        safe_str(kh_dict.get("Dia_chi_GPKD")),
+        safe_str(kh_dict.get("SDT_phu")),
+        safe_str(kh_dict.get("MST")),
+    )
+    cache_key = (str(ma_don), bool(include_images), order_sig, items_sig, kh_sig)
+    return _cached_order_slip_bytes(cache_key, ma_don, order_row, items_df, kh_dict, include_images)
+
 data = load_data()
 san_pham_df = data["san_pham"]
 khach_hang_df = data["khach_hang"]
@@ -789,33 +844,81 @@ nhan_vien_df = data["nhan_vien"]
 lich_su_gia_df = data["lich_su_gia"]
 don_hang_df = data["don_hang"]
 ctdh_df = data["ctdh"]
+vat_df = data.get("vat", pd.DataFrame())
 
 if khach_hang_df.empty or san_pham_df.empty:
     st.warning("Chưa có dữ liệu Khách hàng hoặc Sản phẩm."); st.stop()
 
-merged = pd.DataFrame()
-if not ctdh_df.empty and not don_hang_df.empty:
-    dh_cols = [c for c in ["Ma_don", "Ngay_len_don", "Ma_KH", "Sale_phu_trach", "Trang_thai", "Trang_thai_Don", "Trang_thai_TT"] if c in don_hang_df.columns]
-    merged = ctdh_df.merge(don_hang_df[dh_cols], on="Ma_don", how="left")
+@st.cache_data(ttl=300, show_spinner=False)
+def build_order_lookup_maps(_ctdh_df, _don_hang_df, _san_pham_df, _khach_hang_df):
+    qty_map = {}
+    total_map = {}
+    cat_map = {}
+    kh_map = {}
+
+    if _khach_hang_df is not None and not _khach_hang_df.empty:
+        col_ma_kh = "Ma_KH" if "Ma_KH" in _khach_hang_df.columns else _khach_hang_df.columns[0]
+        for _, r in _khach_hang_df.iterrows():
+            k = safe_str(r.get(col_ma_kh)).lower()
+            if k and k not in kh_map:
+                kh_map[k] = r.to_dict()
+
+    col_dm = next((c for c in _san_pham_df.columns if "nhom" in str(c).lower() or "danh_muc" in str(c).lower()), "Nhom_danh_muc")
+    sp_cat_map = {}
+    if col_dm in _san_pham_df.columns and "Ma_SP" in _san_pham_df.columns:
+        for _, r in _san_pham_df[["Ma_SP", col_dm]].drop_duplicates(subset=["Ma_SP"]).iterrows():
+            sp_k = safe_str(r.get("Ma_SP"))
+            dm_v = safe_str(r.get(col_dm))
+            if sp_k and dm_v:
+                sp_cat_map[sp_k] = dm_v
+
+    _merged = pd.DataFrame()
+    if _ctdh_df is not None and not _ctdh_df.empty and _don_hang_df is not None and not _don_hang_df.empty:
+        dh_cols = [c for c in ["Ma_don", "Ngay_len_don", "Ma_KH", "Sale_phu_trach", "Trang_thai", "Trang_thai_Don", "Trang_thai_TT"] if c in _don_hang_df.columns]
+        _merged = _ctdh_df.merge(_don_hang_df[dh_cols], on="Ma_don", how="left")
+
+        if "Ma_don" in _ctdh_df.columns:
+            sl_series = pd.to_numeric(_ctdh_df.get("SL_dat", 0), errors="coerce").fillna(0)
+            tg_series = pd.to_numeric(_ctdh_df.get("Tang", 0), errors="coerce").fillna(0)
+            tt_series = pd.to_numeric(_ctdh_df.get("Thanh_tien", 0), errors="coerce").fillna(0)
+            tmp_ct = pd.DataFrame({
+                "Ma_don": _ctdh_df["Ma_don"].astype(str).str.strip(),
+                "tot_qty": sl_series + tg_series,
+                "tot_money": tt_series,
+                "cat": _ctdh_df.get("Ma_SP", pd.Series(dtype=str)).astype(str).str.strip().map(sp_cat_map).fillna("")
+            })
+            grp_num = tmp_ct.groupby("Ma_don", as_index=True).agg(tot_qty=("tot_qty", "sum"), tot_money=("tot_money", "sum"))
+            for md, row_g in grp_num.iterrows():
+                qty_map[md] = int(row_g["tot_qty"])
+                total_map[md] = float(row_g["tot_money"])
+
+            for md, g_sub in tmp_ct[tmp_ct["cat"] != ""].groupby("Ma_don"):
+                cats_u = []
+                for c_item in g_sub["cat"].tolist():
+                    if c_item and c_item not in cats_u:
+                        cats_u.append(c_item)
+                cat_map[md] = ", ".join(cats_u)
+
+    return _merged, qty_map, total_map, cat_map, kh_map
+
+merged, _ORDER_QTY_MAP, _ORDER_TOTAL_MAP, _ORDER_CAT_MAP, _KH_LOOKUP_MAP = build_order_lookup_maps(
+    ctdh_df, don_hang_df, san_pham_df, khach_hang_df
+)
+
+def get_kh_dict_fast(ma_kh_val):
+    k = safe_str(ma_kh_val).lower()
+    if k in _KH_LOOKUP_MAP:
+        return _KH_LOOKUP_MAP[k]
+    return get_kh_dict(ma_kh_val, khach_hang_df)
 
 def order_total_quantity(ma_don):
-    if ctdh_df.empty: return 0
-    items = ctdh_df[ctdh_df["Ma_don"] == ma_don]
-    return int(items.get("SL_dat", 0).sum() + items.get("Tang", 0).sum())
+    return _ORDER_QTY_MAP.get(str(ma_don).strip(), 0)
 
 def order_categories(ma_don):
-    if ctdh_df.empty or san_pham_df.empty: return ""
-    items = ctdh_df[ctdh_df["Ma_don"] == ma_don]
-    if items.empty: return ""
-    col_dm = next((c for c in san_pham_df.columns if "nhom" in str(c).lower() or "danh_muc" in str(c).lower()), "Nhom_danh_muc")
-    if col_dm in san_pham_df.columns:
-        sp_m = items.merge(san_pham_df[["Ma_SP", col_dm]], on="Ma_SP", how="left")
-        cats = [str(c).strip() for c in sp_m[col_dm].dropna().unique() if str(c).strip()]
-        return ", ".join(cats) if cats else ""
-    return ""
+    return _ORDER_CAT_MAP.get(str(ma_don).strip(), "")
 
 def order_total(ma_don):
-    return merged.loc[merged["Ma_don"] == ma_don, "Thanh_tien"].sum() if not merged.empty else 0
+    return _ORDER_TOTAL_MAP.get(str(ma_don).strip(), 0.0)
 
 if "selected_order" not in st.session_state: st.session_state.selected_order = None
 if "nav" not in st.session_state: st.session_state.nav = "🏠 Trang chủ"
@@ -842,7 +945,7 @@ def render_order_detail_inline(ma_don):
     order_rows = don_hang_df[don_hang_df["Ma_don"] == ma_don]
     if order_rows.empty: return
     order_row = order_rows.iloc[0]
-    kh_dict = get_kh_dict(safe_str(order_row.get("Ma_KH")), khach_hang_df)
+    kh_dict = get_kh_dict_fast(safe_str(order_row.get("Ma_KH")))
     items = ctdh_df[ctdh_df["Ma_don"] == ma_don].merge(san_pham_df[["Ma_SP", "Ten_SP", "Nhom_danh_muc"]], on="Ma_SP", how="left")
 
     ten_cty = safe_str(kh_dict.get("Ten_cong_ty_GPKD")) or safe_str(kh_dict.get("Ten_NPP"))
@@ -900,7 +1003,7 @@ def render_order_detail_inline(ma_don):
             if st.button("🙈 Đóng phiếu xuất" if st.session_state[preview_key] else "🖼️ Xem Phiếu xuất đơn", key=f"btn_p_{ma_don}", use_container_width=True):
                 st.session_state[preview_key] = not st.session_state[preview_key]; st.rerun()
         with ca2:
-            vat_url = get_vat_link_from_sheet(ma_don)
+            vat_url = get_vat_link_from_df(ma_don, vat_df)
             if vat_url: st.link_button("📄 Mở File Hóa đơn VAT (Drive)", url=vat_url, use_container_width=True)
             else: st.button("☁️ Chưa có File VAT", disabled=True, use_container_width=True)
 
@@ -913,7 +1016,7 @@ def render_order_detail_inline(ma_don):
         ce1, ce2 = st.columns(2)
         with ce1:
             with st.expander("☁️ **Quản lý Hóa đơn VAT**"):
-                vat_url = get_vat_link_from_sheet(ma_don)
+                vat_url = get_vat_link_from_df(ma_don, vat_df)
                 if vat_url:
                     st.info("✅ Đã có file trên Google Drive."); st.markdown(f"👉 [Mở xem file]({vat_url})")
                     if st.button("🗑️ Xóa hóa đơn này", key=f"del_vat_{ma_don}"):
@@ -1012,7 +1115,7 @@ if nav == "🏠 Trang chủ":
 
         disp_df = disp_df.sort_values("Ma_don", ascending=False)
         for _, r in disp_df.iterrows():
-            kh_info = get_kh_dict(safe_str(r.get("Ma_KH")), khach_hang_df)
+            kh_info = get_kh_dict_fast(safe_str(r.get("Ma_KH")))
             ten_npp_disp = safe_str(kh_info.get("Ten_NPP")) or safe_str(r.get("Ma_KH")) or "Chưa có tên NPP"
             is_exp = (st.session_state.selected_order == r["Ma_don"])
             with st.container(border=True):
@@ -1055,6 +1158,9 @@ elif nav == "📦 Đơn hàng":
         view_df = view_df[view_df["Ma_KH"].isin(matching_kh_ids)]
 
     view_df = view_df.sort_values("Ma_don", ascending=False)
+    if "orders_show_limit" not in st.session_state:
+        st.session_state.orders_show_limit = 20
+
     if not view_df.empty:
         exp_orders = view_df.copy().merge(khach_hang_df[["Ma_KH", "Ten_NPP"]], on="Ma_KH", how="left")
         if "Ma_NV" in nhan_vien_df.columns and "Ten_NV" in nhan_vien_df.columns:
@@ -1073,13 +1179,27 @@ elif nav == "📦 Đơn hàng":
             "Trạng thái thanh toán": exp_orders["Trang_thai_TT"].fillna("Chưa thanh toán"),
             "Ghi chú": exp_orders["Ghi_chu_thanh_toan"].fillna("")
         })
-        b_data, m_type, ext = export_df_to_excel({"Danh sách đơn hàng": out_df})
-        cd1, cd2 = st.columns([2.5, 1.5])
-        cd1.caption(f"Đang hiển thị **{len(view_df)}** đơn hàng.")
-        cd2.download_button("📥 Tải dữ liệu (Excel)", data=b_data, file_name=f"VIFEX_DonHang_{date.today().strftime('%Y%m%d')}.{ext}", mime=m_type, key="btn_dl_excel", use_container_width=True)
+        shown_count = min(len(view_df), st.session_state.orders_show_limit)
+        cd1, cd2, cd3 = st.columns([2.2, 1.0, 1.3])
+        cd1.caption(f"Hiển thị **{shown_count}/{len(view_df)}** đơn hàng.")
+        if cd2.button("🔄 Làm mới", key="btn_refresh_orders", use_container_width=True):
+            refresh(); st.rerun()
+        if "excel_ready_key" not in st.session_state:
+            st.session_state.excel_ready_key = None
+        cur_excel_key = f"{len(out_df)}_{filter_order_st}_{filter_time}_{filter_npp}"
+        if st.session_state.excel_ready_key != cur_excel_key:
+            if cd3.button("📊 Xuất Excel", key="btn_prep_excel", use_container_width=True):
+                b_data, m_type, ext = export_df_to_excel({"Danh sách đơn hàng": out_df})
+                st.session_state.excel_payload = (b_data, m_type, ext)
+                st.session_state.excel_ready_key = cur_excel_key
+                st.rerun()
+        else:
+            b_data, m_type, ext = st.session_state.excel_payload
+            cd3.download_button("📥 Tải Excel", data=b_data, file_name=f"VIFEX_DonHang_{date.today().strftime('%Y%m%d')}.{ext}", mime=m_type, key="btn_dl_excel", use_container_width=True)
 
-    for _, r in view_df.iterrows():
-        kh_info = get_kh_dict(safe_str(r.get("Ma_KH")), khach_hang_df)
+    paged_view_df = view_df.head(st.session_state.orders_show_limit) if not view_df.empty else view_df
+    for _, r in paged_view_df.iterrows():
+        kh_info = get_kh_dict_fast(safe_str(r.get("Ma_KH")))
         ten_npp_disp = safe_str(kh_info.get("Ten_NPP")) or safe_str(r.get("Ma_KH")) or "Chưa có tên NPP"
         is_exp = (st.session_state.selected_order == r["Ma_don"])
         with st.container(border=True):
@@ -1089,6 +1209,13 @@ elif nav == "📦 Đơn hàng":
             if cr.button("Đóng chi tiết" if is_exp else "Xem chi tiết", key=f"lview_{r['Ma_don']}", use_container_width=True):
                 st.session_state.selected_order = None if is_exp else r["Ma_don"]; st.rerun()
         if is_exp: render_order_detail_inline(r["Ma_don"])
+
+    if not view_df.empty and len(view_df) > st.session_state.orders_show_limit:
+        cm1, cm2 = st.columns(2)
+        if cm1.button(f"⬇️ Xem thêm (+20 đơn)", key="btn_more_orders", use_container_width=True):
+            st.session_state.orders_show_limit += 20; st.rerun()
+        if cm2.button(f"📋 Hiện tất cả ({len(view_df)} đơn)", key="btn_all_orders", use_container_width=True):
+            st.session_state.orders_show_limit = len(view_df); st.rerun()
 
 elif nav == "➕ Lên đơn":
     banner("Lên đơn hàng")
@@ -1518,8 +1645,16 @@ elif nav == "📊 Dashboard":
                 "Tổng sản lượng xuất kho": ncc_summary["Tong_xuat_kho"],
                 "Doanh thu sau CK (VNĐ)": ncc_summary["Doanh_thu"]
             })
-            b_ncc, m_ncc, ext_ncc = export_df_to_excel({"Doi_chieu_san_luong_NCC": exp_ncc_df})
-            st.download_button("📥 Tải bảng đối chiếu NCC & Kho (Excel)", data=b_ncc, file_name=f"VIFEX_DoiChieu_NCC_{date.today().strftime('%Y%m%d')}.{ext_ncc}", mime=m_ncc, key="btn_dl_ncc_excel", use_container_width=True)
+            ncc_excel_key = f"ncc_{sel_time}_{sel_dm}_{sel_sale}_{sel_npp}_{sel_pay}_{len(exp_ncc_df)}"
+            if st.session_state.get("ncc_excel_key") != ncc_excel_key:
+                if st.button("📊 Tạo file Excel đối chiếu NCC & Kho", key="btn_prep_ncc_excel", use_container_width=True):
+                    b_ncc, m_ncc, ext_ncc = export_df_to_excel({"Doi_chieu_san_luong_NCC": exp_ncc_df})
+                    st.session_state.ncc_excel_payload = (b_ncc, m_ncc, ext_ncc)
+                    st.session_state.ncc_excel_key = ncc_excel_key
+                    st.rerun()
+            else:
+                b_ncc, m_ncc, ext_ncc = st.session_state.ncc_excel_payload
+                st.download_button("📥 Tải bảng đối chiếu NCC & Kho (Excel)", data=b_ncc, file_name=f"VIFEX_DoiChieu_NCC_{date.today().strftime('%Y%m%d')}.{ext_ncc}", mime=m_ncc, key="btn_dl_ncc_excel", use_container_width=True)
         else:
             st.info("Không có dữ liệu sản phẩm trong tiêu chí lọc đã chọn.")
 
