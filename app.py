@@ -545,32 +545,134 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     vertical-align: middle;
 }
 
-/* === NÚT HÀNH ĐỘNG NHANH (LƯỚI 2x2 GIỐNG WIRE TRANSFER / ACH TRANSFER) === */
+/* === NÚT TIẾN ĐỘ VẬN HÀNH & THANH TOÁN GRADIENT MƯỢT MÀ === */
 div[class*="st-key-home_order_grid"] button,
 div[class*="st-key-home_pay_grid"] button {
-    background: #F4F7F6 !important;
-    border: 1px solid #E2EAE6 !important;
-    color: #0F172A !important;
     border-radius: 12px !important;
-    font-weight: 600 !important;
+    font-weight: 700 !important;
     font-size: 13px !important;
-    min-height: 44px !important;
-    padding: 8px 12px !important;
-    justify-content: space-between !important;
-    box-shadow: none !important;
-    transition: all 0.15s ease !important;
+    min-height: 46px !important;
+    padding: 8px 14px !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease !important;
 }
 div[class*="st-key-home_order_grid"] button:hover,
 div[class*="st-key-home_pay_grid"] button:hover {
-    background: var(--v-green-soft) !important;
-    border-color: var(--v-green) !important;
-    color: var(--v-green) !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.09) !important;
+    filter: brightness(0.98) !important;
 }
-div[class*="st-key-home_order_grid"] button[kind="primary"],
-div[class*="st-key-home_pay_grid"] button[kind="primary"] {
-    background: var(--v-green) !important;
-    border-color: var(--v-green) !important;
-    color: #FFFFFF !important;
+
+/* 1. Tiến độ vận hành: Lên đơn -> Gửi kho -> Đang giao -> Đã giao */
+div[class*="st-key-o_len_don"] button[kind="secondary"] {
+    background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%) !important;
+    border: 1px solid #BFDBFE !important; color: #1D4ED8 !important;
+}
+div[class*="st-key-o_len_don"] button[kind="primary"] {
+    background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%) !important;
+    border: 1px solid #1D4ED8 !important; color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25) !important;
+}
+
+div[class*="st-key-o_gui_kho"] button[kind="secondary"] {
+    background: linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%) !important;
+    border: 1px solid #DDD6FE !important; color: #6D28D9 !important;
+}
+div[class*="st-key-o_gui_kho"] button[kind="primary"] {
+    background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%) !important;
+    border: 1px solid #6D28D9 !important; color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(109, 40, 217, 0.25) !important;
+}
+
+div[class*="st-key-o_dang_giao"] button[kind="secondary"] {
+    background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%) !important;
+    border: 1px solid #FDE68A !important; color: #B45309 !important;
+}
+div[class*="st-key-o_dang_giao"] button[kind="primary"] {
+    background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+    border: 1px solid #D97706 !important; color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25) !important;
+}
+
+div[class*="st-key-o_da_giao"] button[kind="secondary"] {
+    background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%) !important;
+    border: 1px solid #A7F3D0 !important; color: #15503F !important;
+}
+div[class*="st-key-o_da_giao"] button[kind="primary"] {
+    background: linear-gradient(135deg, #1E755B 0%, #15503F 100%) !important;
+    border: 1px solid #15503F !important; color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(21, 80, 63, 0.28) !important;
+}
+
+/* 2. Thanh toán & Hóa đơn VAT: Đỏ công nợ -> Cam/Vàng xử lý VAT -> Xanh ngọc/Xanh lá hoàn tất */
+div[class*="st-key-p_chua_tt_0"] button[kind="secondary"] {
+    background: linear-gradient(135deg, #FFF1F2 0%, #FFE4E6 100%) !important;
+    border: 1px solid #FECDD3 !important; color: #BE123C !important;
+}
+div[class*="st-key-p_chua_tt_0"] button[kind="primary"] {
+    background: linear-gradient(135deg, #F43F5E 0%, #BE123C 100%) !important;
+    border: 1px solid #BE123C !important; color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(190, 18, 60, 0.25) !important;
+}
+
+div[class*="st-key-p_chua_tt_1"] button[kind="secondary"] {
+    background: linear-gradient(135deg, #FEF2F2 0%, #FEE2E2 100%) !important;
+    border: 1px solid #FECACA !important; color: #B91C1C !important;
+}
+div[class*="st-key-p_chua_tt_1"] button[kind="primary"] {
+    background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%) !important;
+    border: 1px solid #B91C1C !important; color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(185, 28, 28, 0.25) !important;
+}
+
+div[class*="st-key-p_chua_tt_2"] button[kind="secondary"] {
+    background: linear-gradient(135deg, #FDF2F8 0%, #FCE7F3 100%) !important;
+    border: 1px solid #FBCFE8 !important; color: #BE185D !important;
+}
+div[class*="st-key-p_chua_tt_2"] button[kind="primary"] {
+    background: linear-gradient(135deg, #EC4899 0%, #BE185D 100%) !important;
+    border: 1px solid #BE185D !important; color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(190, 24, 93, 0.25) !important;
+}
+
+div[class*="st-key-p_tt_3"] button[kind="secondary"] {
+    background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%) !important;
+    border: 1px solid #FDE68A !important; color: #B45309 !important;
+}
+div[class*="st-key-p_tt_3"] button[kind="primary"] {
+    background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+    border: 1px solid #D97706 !important; color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25) !important;
+}
+
+div[class*="st-key-p_tt_4"] button[kind="secondary"] {
+    background: linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%) !important;
+    border: 1px solid #FED7AA !important; color: #C2410C !important;
+}
+div[class*="st-key-p_tt_4"] button[kind="primary"] {
+    background: linear-gradient(135deg, #F97316 0%, #EA580C 100%) !important;
+    border: 1px solid #EA580C !important; color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25) !important;
+}
+
+div[class*="st-key-p_tt_5"] button[kind="secondary"] {
+    background: linear-gradient(135deg, #F0FDFA 0%, #CCFBF1 100%) !important;
+    border: 1px solid #99F6E4 !important; color: #0F766E !important;
+}
+div[class*="st-key-p_tt_5"] button[kind="primary"] {
+    background: linear-gradient(135deg, #14B8A6 0%, #0D9488 100%) !important;
+    border: 1px solid #0D9488 !important; color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25) !important;
+}
+
+div[class*="st-key-p_tt_6"] button[kind="secondary"] {
+    background: linear-gradient(135deg, #EBF5F0 0%, #CFEADF 100%) !important;
+    border: 1px solid #9FD3BE !important; color: #15503F !important;
+}
+div[class*="st-key-p_tt_6"] button[kind="primary"] {
+    background: linear-gradient(135deg, #1E755B 0%, #15503F 100%) !important;
+    border: 1px solid #15503F !important; color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(21, 80, 63, 0.28) !important;
 }
 
 /* === NÚT BẤM CHUNG === */
@@ -1487,50 +1589,63 @@ if nav == "🏠 Trang chủ":
         col_left, col_right = st.columns([1.05, 1.45], gap="medium")
 
         with col_left:
-            # 1. Lưới nút lọc nhanh 2x2: Tiến độ vận hành
-            with st.container(key="home_order_grid"):
-                st.markdown("<div style='font-size:13px;font-weight:700;color:#0F172A;margin-bottom:4px;'>📦 Tiến độ vận hành</div>", unsafe_allow_html=True)
-                or1 = st.columns(2)
-                or2 = st.columns(2)
-                order_btns = [
-                    ("Lên đơn", cnt_len_don, or1[0]),
-                    ("Gửi kho", cnt_gui_kho, or1[1]),
-                    ("Đang giao", cnt_dang_giao, or2[0]),
-                    ("Đã giao", cnt_da_giao, or2[1]),
-                ]
-                for name, cnt, target_col in order_btns:
-                    act = (st.session_state.home_filter_category == "order" and st.session_state.home_filter_value == name)
-                    btn_label = f"{name} ({cnt})  {'✓' if act else '›'}"
-                    if target_col.button(btn_label, key=f"btn_act_o_{name}", type="primary" if act else "secondary", use_container_width=True):
-                        st.session_state.home_filter_category = None if act else "order"
-                        st.session_state.home_filter_value = None if act else name
-                        st.session_state.selected_order = None
-                        st.rerun()
+            # 1. Lưới nút lọc nhanh 2x2: Tiến độ vận hành (Gradient chuyển màu theo tiến độ)
+            with st.container(border=True):
+                with st.container(key="home_order_grid"):
+                    st.markdown("<div style='font-size:13.5px;font-weight:700;color:#0F172A;margin-bottom:8px;'>📦 Tiến độ vận hành</div>", unsafe_allow_html=True)
+                    or1 = st.columns(2)
+                    or2 = st.columns(2)
+                    order_btns = [
+                        ("Lên đơn", "📝", "o_len_don", cnt_len_don, or1[0]),
+                        ("Gửi kho", "🏭", "o_gui_kho", cnt_gui_kho, or1[1]),
+                        ("Đang giao", "🚚", "o_dang_giao", cnt_dang_giao, or2[0]),
+                        ("Đã giao", "✅", "o_da_giao", cnt_da_giao, or2[1]),
+                    ]
+                    for name, ico, ckey, cnt, target_col in order_btns:
+                        act = (st.session_state.home_filter_category == "order" and st.session_state.home_filter_value == name)
+                        btn_label = f"{ico} {name} ({cnt})  {'✓' if act else '›'}"
+                        with target_col:
+                            with st.container(key=ckey):
+                                if st.button(btn_label, key=f"btn_act_o_{name}", type="primary" if act else "secondary", use_container_width=True):
+                                    st.session_state.home_filter_category = None if act else "order"
+                                    st.session_state.home_filter_value = None if act else name
+                                    st.session_state.selected_order = None
+                                    st.rerun()
 
-            # 2. Thẻ lọc nhanh Thanh toán & Hóa đơn VAT (2 cột đều tăm tắp)
+            # 2. Thẻ lọc nhanh Thanh toán & Hóa đơn VAT (Gradient theo trạng thái công nợ -> hoàn tất)
             with st.container(border=True):
                 st.markdown("<div style='font-size:13.5px;font-weight:700;color:#0F172A;margin-bottom:8px;'>💳 Thanh toán & Hóa đơn VAT</div>", unsafe_allow_html=True)
                 with st.container(key="home_pay_grid"):
                     pay_items = [
-                        ("Chưa thanh toán", "Chưa TT", int(counts_pay.get('Chưa thanh toán', 0))),
-                        ("Chưa TT - Nháp", "Chưa TT - Nháp", int(counts_pay.get('Chưa TT - Nháp', 0))),
-                        ("Chưa TT - Đã VAT", "Chưa TT - Đã VAT", int(counts_pay.get('Chưa TT - Đã VAT', 0))),
-                        ("TT - Chưa VAT", "TT - Chưa VAT", int(counts_pay.get('TT - Chưa VAT', 0))),
-                        ("TT - Nháp VAT", "TT - Nháp VAT", int(counts_pay.get('TT - Nháp VAT', 0))),
-                        ("TT - không VAT", "TT - không VAT", int(counts_pay.get('TT - không VAT', 0))),
-                        ("TT - Đã VAT", "TT - Đã VAT", int(counts_pay.get('TT - Đã VAT', 0))),
+                        ("Chưa thanh toán", "🔴 Chưa TT", "p_chua_tt_0", int(counts_pay.get('Chưa thanh toán', 0))),
+                        ("Chưa TT - Nháp", "🧾 Chưa TT - Nháp", "p_chua_tt_1", int(counts_pay.get('Chưa TT - Nháp', 0))),
+                        ("Chưa TT - Đã VAT", "📄 Chưa TT - Đã VAT", "p_chua_tt_2", int(counts_pay.get('Chưa TT - Đã VAT', 0))),
+                        ("TT - Chưa VAT", "🟡 TT - Chưa VAT", "p_tt_3", int(counts_pay.get('TT - Chưa VAT', 0))),
+                        ("TT - Nháp VAT", "🟠 TT - Nháp VAT", "p_tt_4", int(counts_pay.get('TT - Nháp VAT', 0))),
+                        ("TT - không VAT", "🟢 TT - không VAT", "p_tt_5", int(counts_pay.get('TT - không VAT', 0))),
+                        ("TT - Đã VAT", "✅ TT - Đã VAT (Hoàn tất)", "p_tt_6", int(counts_pay.get('TT - Đã VAT', 0))),
                     ]
-                    for idx_p in range(0, len(pay_items), 2):
+                    for idx_p in range(0, 6, 2):
                         p_cols = st.columns(2)
                         for j_p in range(2):
-                            if idx_p + j_p < len(pay_items):
-                                full, short, cnt = pay_items[idx_p + j_p]
-                                act = (st.session_state.home_filter_category == "pay" and st.session_state.home_filter_value == full)
-                                if p_cols[j_p].button(f"{short} ({cnt})", key=f"btn_act_p_{short}", type="primary" if act else "secondary", use_container_width=True):
-                                    st.session_state.home_filter_category = None if act else "pay"
-                                    st.session_state.home_filter_value = None if act else full
-                                    st.session_state.selected_order = None
-                                    st.rerun()
+                            full, short, ckey, cnt = pay_items[idx_p + j_p]
+                            act = (st.session_state.home_filter_category == "pay" and st.session_state.home_filter_value == full)
+                            with p_cols[j_p]:
+                                with st.container(key=ckey):
+                                    if st.button(f"{short} ({cnt})", key=f"btn_act_p_{idx_p + j_p}", type="primary" if act else "secondary", use_container_width=True):
+                                        st.session_state.home_filter_category = None if act else "pay"
+                                        st.session_state.home_filter_value = None if act else full
+                                        st.session_state.selected_order = None
+                                        st.rerun()
+                    # Nút hoàn tất cuối cùng trải ngang cân đối toàn khung
+                    full_last, short_last, ckey_last, cnt_last = pay_items[6]
+                    act_last = (st.session_state.home_filter_category == "pay" and st.session_state.home_filter_value == full_last)
+                    with st.container(key=ckey_last):
+                        if st.button(f"{short_last} ({cnt_last})", key="btn_act_p_6", type="primary" if act_last else "secondary", use_container_width=True):
+                            st.session_state.home_filter_category = None if act_last else "pay"
+                            st.session_state.home_filter_value = None if act_last else full_last
+                            st.session_state.selected_order = None
+                            st.rerun()
 
         with col_right:
             # 1. Thẻ Vòng cung tiến độ (SVG Semi-circle Gauge giống mẫu Spending Limit)
