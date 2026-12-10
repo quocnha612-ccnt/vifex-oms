@@ -31,7 +31,7 @@ try:
 except Exception:
     fav_icon = "📦"
 
-st.set_page_config(page_title="VIFEX - Quản lý đơn hàng", page_icon=fav_icon, layout="centered")
+st.set_page_config(page_title="VIFEX - Quản lý đơn hàng", page_icon=fav_icon, layout="wide")
 
 SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
@@ -304,53 +304,317 @@ def get_qr_bank_image():
 
 st.markdown("""
 <style>
-header[data-testid="stHeader"] { background-color: transparent !important; z-index: 1 !important; }
-.block-container { max-width: 960px !important; padding-top: 2.6rem !important; padding-bottom: 2.5rem !important; margin: 0 auto !important; }
-/* Chế độ nén khoảng trắng khoa học (Compact Mode) cho toàn ứng dụng */
-div[data-testid="stVerticalBlock"] { gap: 0.5rem !important; }
-div[data-testid="stWidgetLabel"] { margin-bottom: 2px !important; min-height: unset !important; }
-div[data-testid="stWidgetLabel"] p { font-size: 13px !important; font-weight: 600 !important; color: #374151 !important; }
-div[data-testid="stVerticalBlockBorderWrapper"] { margin-bottom: 6px !important; border-radius: 12px !important; background: #ffffff !important; padding: 10px 14px !important; }
-.vifex-banner { background: #15503F; color: #ffffff; padding: 14px 20px; border-radius: 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
-.vifex-banner .brand-tag { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; letter-spacing: 1px; }
-.vifex-banner .brand-tag::before { content: ""; display: inline-block; width: 6px; height: 14px; background: #E53E3E; border-radius: 3px; }
-.vifex-banner .main-title { font-size: 21px; font-weight: 700; margin-top: 2px; }
-.vifex-banner-logo { background: #ffffff; width: 56px; height: 56px; border-radius: 12px; padding: 5px; display: flex; align-items: center; justify-content: center; }
+/* === VIFEX MODERN SAAS / CRM THEME (XANH LÁ #15503F • ĐỎ #D92B2B • TRẮNG #FFFFFF) === */
+:root {
+    --vifex-green: #15503F;
+    --vifex-green-dark: #0E3B2E;
+    --vifex-green-soft: #EBF4F0;
+    --vifex-red: #D92B2B;
+    --vifex-red-soft: #FEF2F2;
+    --vifex-bg: #F4F6F9;
+    --vifex-card: #FFFFFF;
+    --vifex-border: #E6EBF0;
+    --vifex-text: #111827;
+    --vifex-muted: #6B7280;
+}
+
+.stApp {
+    background-color: var(--vifex-bg) !important;
+    color: var(--vifex-text) !important;
+}
+
+header[data-testid="stHeader"] {
+    background-color: rgba(244, 246, 249, 0.85) !important;
+    backdrop-filter: blur(8px) !important;
+    z-index: 1 !important;
+}
+
+.block-container {
+    max-width: 1120px !important;
+    padding-top: 2.2rem !important;
+    padding-bottom: 2.5rem !important;
+    margin: 0 auto !important;
+}
+
+/* Mật độ hiển thị gọn gàng, khoa học */
+div[data-testid="stVerticalBlock"] { gap: 0.55rem !important; }
+div[data-testid="stWidgetLabel"] { margin-bottom: 3px !important; min-height: unset !important; }
+div[data-testid="stWidgetLabel"] p { font-size: 12.5px !important; font-weight: 600 !important; color: #374151 !important; }
+
+/* Thẻ nội dung trắng nổi kiểu SaaS */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    margin-bottom: 8px !important;
+    border-radius: 14px !important;
+    background: var(--vifex-card) !important;
+    border: 1px solid var(--vifex-border) !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.035) !important;
+    padding: 12px 16px !important;
+}
+
+/* Thanh điều hướng Top Bar hiện đại */
+div[class*="st-key-vifex_nav"] {
+    background: #FFFFFF !important;
+    border: 1px solid var(--vifex-border) !important;
+    border-radius: 14px !important;
+    padding: 8px 10px !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
+    margin-bottom: 6px !important;
+}
+div[class*="st-key-vifex_nav"] button[kind="secondary"] {
+    background: #F8FAFC !important;
+    color: #334155 !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    transition: all 0.15s ease !important;
+}
+div[class*="st-key-vifex_nav"] button[kind="secondary"]:hover {
+    background: var(--vifex-green-soft) !important;
+    color: var(--vifex-green) !important;
+    border-color: #B7D8CA !important;
+}
+div[class*="st-key-vifex_nav"] button[kind="primary"] {
+    background: var(--vifex-green) !important;
+    color: #FFFFFF !important;
+    border: 1px solid var(--vifex-green) !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 2px 6px rgba(21, 80, 63, 0.25) !important;
+}
+
+/* Đồng bộ màu nút bấm toàn hệ thống theo nhận diện Xanh lá - Đỏ - Trắng */
+button[kind="primary"] {
+    background-color: var(--vifex-green) !important;
+    border-color: var(--vifex-green) !important;
+    color: #FFFFFF !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+}
+button[kind="primary"]:hover {
+    background-color: var(--vifex-green-dark) !important;
+    border-color: var(--vifex-green-dark) !important;
+}
+button[kind="secondary"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #DCE3EA !important;
+    color: #1F2937 !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+}
+button[kind="secondary"]:hover {
+    border-color: var(--vifex-green) !important;
+    color: var(--vifex-green) !important;
+    background-color: var(--vifex-green-soft) !important;
+}
+
+/* Nút chốt tạo đơn hàng nhấn màu Đỏ thương hiệu */
+div[class*="st-key-btn_submit_order"] button {
+    min-height: 46px !important;
+    font-weight: 700 !important;
+    background-color: var(--vifex-red) !important;
+    border-color: var(--vifex-red) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 3px 10px rgba(217, 43, 43, 0.22) !important;
+}
+div[class*="st-key-btn_submit_order"] button:hover {
+    background-color: #B91C1C !important;
+    border-color: #B91C1C !important;
+}
+
+/* Input, Selectbox, Expander, Dataframe sạch sẽ kiểu SaaS */
+div[data-baseweb="select"] > div,
+div[data-baseweb="input"] > div,
+div[data-baseweb="base-input"] {
+    border-radius: 9px !important;
+    background-color: #F9FAFB !important;
+    border-color: #E2E8F0 !important;
+}
+div[data-testid="stExpander"] {
+    background: #FFFFFF !important;
+    border: 1px solid var(--vifex-border) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03) !important;
+    overflow: hidden !important;
+}
+div[data-testid="stDataFrame"] {
+    border: 1px solid var(--vifex-border) !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    background: #FFFFFF !important;
+}
+
+/* Banner đầu trang phong cách Dashboard hiện đại */
+.vifex-banner {
+    background: linear-gradient(135deg, #15503F 0%, #1B644F 65%, #124335 100%);
+    color: #FFFFFF;
+    padding: 16px 22px;
+    border-radius: 16px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 6px 18px rgba(21, 80, 63, 0.16);
+    border-bottom: 3px solid #D92B2B;
+}
+.vifex-banner .brand-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    background: rgba(255, 255, 255, 0.14);
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+.vifex-banner .brand-tag::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    background: #EF4444;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35);
+}
+.vifex-banner .sub-title {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.85);
+    margin-top: 6px;
+}
+.vifex-banner .main-title {
+    font-size: 22px;
+    font-weight: 800;
+    margin-top: 3px;
+    letter-spacing: -0.2px;
+}
+.vifex-banner-logo {
+    background: #FFFFFF;
+    width: 58px;
+    height: 58px;
+    border-radius: 14px;
+    padding: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
 .vifex-banner-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.order-code-compact { font-weight: 700; font-size: 15.5px; color: #111827; }
-.order-cust-compact { font-size: 13px; color: #4b5563; margin-bottom: 3px; }
-.order-value-compact { font-weight: 700; color: #15503F; font-size: 15px; }
-.badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; text-align: center; }
-.metric-box { background: #ffffff; border: 1px solid #edf0ed; border-radius: 12px; padding: 10px 14px; }
-.metric-label { font-size: 12px; color: #6b7280; font-weight: 500; }
-.metric-value { font-size: 19px; font-weight: 700; margin-top: 2px; }
-.quick-order-card { background-color: #F8FAF9; border-left: 4px solid #15503F; border-radius: 10px; padding: 12px 16px; font-size: 13.5px; line-height: 1.6; margin-bottom: 6px; }
-.quick-order-card .label { font-weight: 700; min-width: 105px; display: inline-block; }
-.order-item-box { background-color: #ffffff; border: 1px solid #E5E7EB; border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; }
-.order-item-title { font-size: 13px; font-weight: 700; color: #15503F; }
-.sale-pill { background-color: #F3F7F5; border: 1px solid #C6DDD4; border-radius: 8px; padding: 0 12px; height: 40px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #15503F; margin-top: 22px; }
-.sp-flex-card { display: flex; align-items: center; gap: 12px; background: #F8FAF9; border: 1px solid #E5E7EB; border-radius: 10px; padding: 8px 12px; margin: 2px 0 4px 0; }
-.sp-thumb { width: 56px; height: 56px; min-width: 56px; border-radius: 8px; border: 1px solid #E5E7EB; overflow: hidden; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+
+/* Thẻ đơn hàng gọn gàng */
+.order-code-compact { font-weight: 800; font-size: 15.5px; color: #0F172A; letter-spacing: -0.2px; }
+.order-cust-compact { font-size: 13px; color: #475569; margin: 2px 0 4px 0; }
+.order-value-compact { font-weight: 800; color: var(--vifex-green); font-size: 15.5px; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; text-align: center; }
+
+/* Thẻ chỉ số SaaS: nền trắng sạch, viền nhấn trên, bóng nhẹ */
+.metric-box {
+    background: #FFFFFF;
+    border: 1px solid var(--vifex-border);
+    border-top: 3.5px solid var(--vifex-green);
+    border-radius: 14px;
+    padding: 12px 16px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.035);
+}
+.metric-label { font-size: 12px; color: #64748B; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+.metric-value { font-size: 21px; font-weight: 800; margin-top: 4px; }
+
+.quick-order-card {
+    background-color: #F8FAF9;
+    border: 1px solid #DCE9E3;
+    border-left: 4px solid var(--vifex-green);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13.5px;
+    line-height: 1.65;
+    margin-bottom: 6px;
+}
+.quick-order-card .label { font-weight: 700; color: #1E293B; min-width: 105px; display: inline-block; }
+
+.order-item-box { background-color: #FFFFFF; border: 1px solid var(--vifex-border); border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; }
+.order-item-title { font-size: 13px; font-weight: 700; color: var(--vifex-green); }
+
+.sale-pill {
+    background-color: var(--vifex-green-soft);
+    border: 1px solid #C6DDD4;
+    border-radius: 9px;
+    padding: 0 12px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--vifex-green);
+    margin-top: 22px;
+}
+
+.sp-flex-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin: 2px 0 4px 0;
+}
+.sp-thumb {
+    width: 56px;
+    height: 56px;
+    min-width: 56px;
+    border-radius: 8px;
+    border: 1px solid #E2E8F0;
+    overflow: hidden;
+    background: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+}
 .sp-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.sp-meta { font-size: 12.5px; color: #4B5563; line-height: 1.45; }
-.order-live-total-card { background-color: #E2EDE8; border: 1.5px solid #15503F; border-radius: 10px; padding: 8px 14px; min-height: 44px; display: flex; justify-content: space-between; align-items: center; }
-.order-live-total-title { font-size: 13px; font-weight: 700; color: #15503F; }
-.order-live-total-value { font-size: 20px; font-weight: 800; color: #D92B2B; }
-div[class*="st-key-btn_submit_order"] button { min-height: 44px !important; font-weight: 700 !important; }
-.card-wrapper { border-radius: 14px; padding: 8px 10px; min-height: 66px; display: flex; flex-direction: column; justify-content: center; }
-.card-num { font-size: 22px; font-weight: 800; line-height: 1.1; }
-.card-title { font-size: 12px; font-weight: 600; margin-top: 3px; }
-div[class*="st-key-btn_filter_"] { margin-top: -70px; opacity: 0; }
-div[class*="st-key-btn_filter_"] button { height: 66px !important; width: 100% !important; }
+.sp-meta { font-size: 12.5px; color: #475569; line-height: 1.45; }
+
+.order-live-total-card {
+    background-color: #FFFFFF;
+    border: 1.5px solid var(--vifex-green);
+    border-left: 5px solid var(--vifex-red);
+    border-radius: 10px;
+    padding: 8px 14px;
+    min-height: 46px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+.order-live-total-title { font-size: 13px; font-weight: 700; color: var(--vifex-green); }
+.order-live-total-value { font-size: 20px; font-weight: 800; color: var(--vifex-red); }
+
+/* Thẻ lọc trạng thái (Home) & KPI (Dashboard) kiểu SaaS nền trắng + bóng nhẹ */
+.card-wrapper {
+    background: #FFFFFF !important;
+    border-radius: 14px !important;
+    padding: 10px 14px !important;
+    min-height: 70px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.card-num { font-size: 24px; font-weight: 800; line-height: 1.1; letter-spacing: -0.3px; }
+.card-title { font-size: 12px; font-weight: 600; color: #475569; margin-top: 4px; }
+div[class*="st-key-btn_filter_"] { margin-top: -72px; opacity: 0; }
+div[class*="st-key-btn_filter_"] button { height: 70px !important; width: 100% !important; }
 
 /* Tối ưu giao diện dạng lưới gọn gàng trên màn hình điện thoại (Mobile Responsive) */
 @media (max-width: 640px) {
     .block-container {
-        padding-top: 2.5rem !important;
-        padding-left: 0.75rem !important;
-        padding-right: 0.75rem !important;
+        padding-top: 2.2rem !important;
+        padding-left: 0.7rem !important;
+        padding-right: 0.7rem !important;
     }
-    /* Thanh điều hướng 6 nút: 3 cột x 2 hàng (hoặc 2 cột x 3 hàng) gọn gàng */
+    div[class*="st-key-vifex_nav"] {
+        padding: 6px !important;
+    }
     div[class*="st-key-vifex_nav"] div[data-testid="stHorizontalBlock"] {
         display: grid !important;
         grid-template-columns: repeat(3, 1fr) !important;
@@ -371,63 +635,31 @@ div[class*="st-key-btn_filter_"] button { height: 66px !important; width: 100% !
         overflow: hidden !important;
         text-overflow: ellipsis !important;
     }
-
-    /* Lưới Tiến độ vận hành (4 thẻ): 2 cột x 2 hàng */
-    div[class*="st-key-home_order_grid"] div[data-testid="stHorizontalBlock"] {
-        display: grid !important;
-        grid-template-columns: repeat(2, 1fr) !important;
-        gap: 8px !important;
-    }
-    div[class*="st-key-home_order_grid"] div[data-testid="stColumn"] {
-        width: 100% !important;
-        min-width: 0 !important;
-    }
-
-    /* Lưới Tiến độ thanh toán (Hàng 1 - 3 thẻ & Hàng 2 - 4 thẻ): 2 cột x 2 hàng */
+    div[class*="st-key-home_order_grid"] div[data-testid="stHorizontalBlock"],
     div[class*="st-key-home_pay_grid_1"] div[data-testid="stHorizontalBlock"],
     div[class*="st-key-home_pay_grid_2"] div[data-testid="stHorizontalBlock"] {
         display: grid !important;
         grid-template-columns: repeat(2, 1fr) !important;
         gap: 8px !important;
     }
+    div[class*="st-key-home_order_grid"] div[data-testid="stColumn"],
     div[class*="st-key-home_pay_grid_1"] div[data-testid="stColumn"],
     div[class*="st-key-home_pay_grid_2"] div[data-testid="stColumn"] {
         width: 100% !important;
         min-width: 0 !important;
     }
-
     .card-wrapper {
         padding: 8px 10px !important;
-        min-height: 58px !important;
+        min-height: 60px !important;
     }
-    .card-num {
-        font-size: 19px !important;
-    }
-    .card-title {
-        font-size: 11.5px !important;
-    }
-    div[class*="st-key-btn_filter_"] {
-        margin-top: -58px !important;
-    }
-    div[class*="st-key-btn_filter_"] button {
-        height: 58px !important;
-    }
-    .vifex-banner {
-        padding: 12px 14px !important;
-    }
-    .vifex-banner .main-title {
-        font-size: 18px !important;
-    }
-    .vifex-banner-logo {
-        width: 48px !important;
-        height: 48px !important;
-    }
-    .sale-pill {
-        margin-top: 4px !important;
-    }
-    div[class*="st-key-btn_filter_"] {
-        margin-top: -64px !important;
-    }
+    .card-num { font-size: 20px !important; }
+    .card-title { font-size: 11.5px !important; }
+    div[class*="st-key-btn_filter_"] { margin-top: -62px !important; }
+    div[class*="st-key-btn_filter_"] button { height: 60px !important; }
+    .vifex-banner { padding: 12px 14px !important; }
+    .vifex-banner .main-title { font-size: 18px !important; }
+    .vifex-banner-logo { width: 48px !important; height: 48px !important; }
+    .sale-pill { margin-top: 4px !important; }
 }
 </style>
 """, unsafe_allow_html=True)
@@ -1053,7 +1285,7 @@ if nav == "🏠 Trang chủ":
             ]:
                 act = (st.session_state.home_filter_category == "order" and st.session_state.home_filter_value == name)
                 with col_o:
-                    st.markdown(f'<div class="card-wrapper" style="background:{bg};border:{3 if act else 1.5}px solid {num if act else bdr};"><div class="card-num" style="color:{num};">{cnt}</div><div class="card-title">{name}{" ✔️" if act else ""}</div></div>', unsafe_allow_html=True)
+                    st.markdown(f'<div class="card-wrapper" style="background:#FFFFFF;border:{2 if act else 1}px solid {num if act else bdr};border-top:3.5px solid {num};"><div class="card-num" style="color:{num};">{cnt}</div><div class="card-title">{name}{" ✔️" if act else ""}</div></div>', unsafe_allow_html=True)
                     with st.container(key=f"btn_filter_order_{name}"):
                         if st.button(name, key=f"btn_act_o_{name}", use_container_width=True):
                             st.session_state.home_filter_category = None if act else "order"
@@ -1071,7 +1303,7 @@ if nav == "🏠 Trang chủ":
             ]:
                 act = (st.session_state.home_filter_category == "pay" and st.session_state.home_filter_value == full)
                 with col_o:
-                    st.markdown(f'<div class="card-wrapper" style="background:{bg};border:{3 if act else 1.5}px solid {num if act else bdr};"><div class="card-num" style="color:{num};">{cnt}</div><div class="card-title">{short}{" ✔️" if act else ""}</div></div>', unsafe_allow_html=True)
+                    st.markdown(f'<div class="card-wrapper" style="background:#FFFFFF;border:{2 if act else 1}px solid {num if act else bdr};border-top:3.5px solid {num};"><div class="card-num" style="color:{num};">{cnt}</div><div class="card-title">{short}{" ✔️" if act else ""}</div></div>', unsafe_allow_html=True)
                     with st.container(key=f"btn_filter_pay_{short}"):
                         if st.button(short, key=f"btn_act_p_{short}", use_container_width=True):
                             st.session_state.home_filter_category = None if act else "pay"
@@ -1089,7 +1321,7 @@ if nav == "🏠 Trang chủ":
             ]:
                 act = (st.session_state.home_filter_category == "pay" and st.session_state.home_filter_value == full)
                 with col_o:
-                    st.markdown(f'<div class="card-wrapper" style="background:{bg};border:{3 if act else 1.5}px solid {num if act else bdr};"><div class="card-num" style="color:{num};">{cnt}</div><div class="card-title">{short}{" ✔️" if act else ""}</div></div>', unsafe_allow_html=True)
+                    st.markdown(f'<div class="card-wrapper" style="background:#FFFFFF;border:{2 if act else 1}px solid {num if act else bdr};border-top:3.5px solid {num};"><div class="card-num" style="color:{num};">{cnt}</div><div class="card-title">{short}{" ✔️" if act else ""}</div></div>', unsafe_allow_html=True)
                     with st.container(key=f"btn_filter_pay_{short}"):
                         if st.button(short, key=f"btn_act_p_{short}", use_container_width=True):
                             st.session_state.home_filter_category = None if act else "pay"
@@ -1526,28 +1758,28 @@ elif nav == "📊 Dashboard":
         k1, k2, k3, k4 = st.columns(4)
         with k1:
             st.markdown(f"""
-            <div class="card-wrapper" style="background:#E2EDE8;border:2px solid #15503F;padding:12px 14px;border-radius:12px;">
+            <div class="card-wrapper" style="background:#FFFFFF;border:1px solid #E6EBF0;border-top:4px solid #15503F;padding:12px 14px;border-radius:14px;">
                 <div style="font-size:12px;font-weight:600;color:#15503F;">DOANH THU GHI NHẬN</div>
                 <div style="font-size:19px;font-weight:800;color:#15503F;margin-top:2px;">{money(dt_tong_hop_le)}</div>
                 <div style="font-size:11px;color:#4B5563;margin-top:2px;">Doanh thu thuần (-8% VAT): <b>{money(dt_thuan_vat8)}</b> ({so_don_hop_le} đơn)</div>
             </div>""", unsafe_allow_html=True)
         with k2:
             st.markdown(f"""
-            <div class="card-wrapper" style="background:#DCFAF4;border:2px solid #0D9488;padding:12px 14px;border-radius:12px;">
+            <div class="card-wrapper" style="background:#FFFFFF;border:1px solid #E6EBF0;border-top:4px solid #0D9488;padding:12px 14px;border-radius:14px;">
                 <div style="font-size:12px;font-weight:600;color:#0D9488;">THỰC NHẬN (ĐÃ TT)</div>
                 <div style="font-size:19px;font-weight:800;color:#0D9488;margin-top:2px;">{money(dt_thuc_nhan)}</div>
                 <div style="font-size:11px;color:#0D9488;margin-top:2px;">Lượng hàng: <b>{fmt_qty(sl_thuc_nhan)} thùng</b> ({don_thuc_nhan} đơn)</div>
             </div>""", unsafe_allow_html=True)
         with k3:
             st.markdown(f"""
-            <div class="card-wrapper" style="background:#FDE8E8;border:2px solid #D92B2B;padding:12px 14px;border-radius:12px;">
+            <div class="card-wrapper" style="background:#FFFFFF;border:1px solid #E6EBF0;border-top:4px solid #D92B2B;padding:12px 14px;border-radius:14px;">
                 <div style="font-size:12px;font-weight:600;color:#D92B2B;">CHỜ NHẬN (CÔNG NỢ)</div>
                 <div style="font-size:19px;font-weight:800;color:#D92B2B;margin-top:2px;">{money(dt_cho_nhan)}</div>
                 <div style="font-size:11px;color:#D92B2B;margin-top:2px;">Hàng nợ: <b>{fmt_qty(sl_cho_nhan)} thùng</b> ({don_cho_nhan} đơn)</div>
             </div>""", unsafe_allow_html=True)
         with k4:
             st.markdown(f"""
-            <div class="card-wrapper" style="background:#FEF3C7;border:2px solid #D97706;padding:12px 14px;border-radius:12px;">
+            <div class="card-wrapper" style="background:#FFFFFF;border:1px solid #E6EBF0;border-top:4px solid #D97706;padding:12px 14px;border-radius:14px;">
                 <div style="font-size:12px;font-weight:600;color:#D97706;">TỔNG HÀNG HÓA</div>
                 <div style="font-size:19px;font-weight:800;color:#D97706;margin-top:2px;">{fmt_qty(tong_sl_xuat)} thùng</div>
                 <div style="font-size:11px;color:#4B5563;margin-top:2px;">Đặt: <b>{fmt_qty(tong_sl_dat)}</b> | Tặng: <b>{fmt_qty(tong_sl_tang)}</b></div>
