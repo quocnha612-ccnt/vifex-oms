@@ -212,9 +212,57 @@ def normalize_image_url(url):
         return f"https://drive.google.com/thumbnail?id={m2.group(1)}&sz=w400"
     return u
 
+DEFAULT_DRIVE_IMAGES_FOLDER_ID = "10hO1gbL4z_AExVFIU6017asQgLswUuCK"
+
+def get_drive_images_folder_id():
+    try:
+        fid = st.secrets.get("IMAGES_FOLDER_ID", "").strip()
+        if fid:
+            return fid
+    except Exception:
+        pass
+    return DEFAULT_DRIVE_IMAGES_FOLDER_ID
+
+@st.cache_data(ttl=600)
+def build_drive_image_index():
+    """Quét thư mục ảnh trên Google Drive (APP/images) và lập chỉ mục fileId theo Ma_SP."""
+    index = {}
+    fid = get_drive_images_folder_id()
+    if not fid:
+        return index
+    try:
+        creds = get_credentials()
+        from googleapiclient.discovery import build
+        service = build("drive", "v3", credentials=creds, cache_discovery=False)
+        q = f"'{fid}' in parents and trashed = false"
+        page_token = None
+        while True:
+            resp = service.files().list(
+                q=q,
+                spaces="drive",
+                fields="nextPageToken, files(id, name, mimeType)",
+                pageSize=200,
+                pageToken=page_token
+            ).execute()
+            for f_item in resp.get("files", []):
+                fname = safe_str(f_item.get("name"))
+                file_id = safe_str(f_item.get("id"))
+                if fname and file_id:
+                    stem, ext = os.path.splitext(fname)
+                    if ext.lower() in {".png", ".jpg", ".jpeg", ".webp", ".gif", ""}:
+                        key = stem.strip().upper()
+                        if key and key not in index:
+                            index[key] = file_id
+            page_token = resp.get("nextPageToken")
+            if not page_token:
+                break
+    except Exception:
+        pass
+    return index
+
 @st.cache_data(ttl=300)
 def build_local_image_index():
-    """Quét thư mục images/ và lập chỉ mục ảnh theo Ma_SP (không phân biệt chữ hoa/thường)."""
+    """Quét thư mục images/ cục bộ (nếu có) và lập chỉ mục ảnh theo Ma_SP."""
     index = {}
     allowed_exts = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
     base_dir = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
@@ -232,42 +280,83 @@ def build_local_image_index():
                         index[key] = os.path.join(folder, fname)
     return index
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=600)
+def _download_drive_image_bytes(file_id):
+    if not file_id:
+        return b""
+    try:
+        creds = get_credentials()
+        from googleapiclient.discovery import build
+        from googleapiclient.http import MediaIoBaseDownload
+        service = build("drive", "v3", credentials=creds, cache_discovery=False)
+        request = service.files().get_media(fileId=file_id)
+        fh = io.BytesIO()
+        downloader = MediaIoBaseDownload(fh, request)
+        done = False
+        while not done:
+            _, done = downloader.next_chunk()
+        return fh.getvalue()
+    except Exception:
+        pass
+    try:
+        r = requests.get(f"https://drive.google.com/thumbnail?id={file_id}&sz=w400", timeout=15)
+        if r.status_code == 200 and r.content:
+            return r.content
+    except Exception:
+        pass
+    return b""
+
+@st.cache_data(ttl=600)
 def get_local_product_image_data_uri(ma_sp):
-    """Đọc ảnh sản phẩm trong thư mục images/ theo Ma_SP và trả về data URI base64."""
+    """Lấy ảnh sản phẩm theo Ma_SP từ thư mục cục bộ images/ hoặc Google Drive APP/images -> data URI."""
     key = safe_str(ma_sp).upper()
     if not key:
         return ""
     img_path = build_local_image_index().get(key)
-    if not img_path or not os.path.exists(img_path):
-        return ""
-    ext = os.path.splitext(img_path)[1].lower()
-    mime_map = {
-        ".png": "image/png",
-        ".jpg": "image/jpeg",
-        ".jpeg": "image/jpeg",
-        ".webp": "image/webp",
-        ".gif": "image/gif",
-    }
-    mime = mime_map.get(ext, "image/png")
-    try:
-        with open(img_path, "rb") as img_f:
-            b64 = base64.b64encode(img_f.read()).decode()
-        return f"data:{mime};base64,{b64}"
-    except Exception:
-        return ""
+    if img_path and os.path.exists(img_path):
+        ext = os.path.splitext(img_path)[1].lower()
+        mime_map = {
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".webp": "image/webp",
+            ".gif": "image/gif",
+        }
+        mime = mime_map.get(ext, "image/png")
+        try:
+            with open(img_path, "rb") as img_f:
+                b64 = base64.b64encode(img_f.read()).decode()
+            return f"data:{mime};base64,{b64}"
+        except Exception:
+            return ""
+
+    drive_fid = build_drive_image_index().get(key)
+    if drive_fid:
+        raw_bytes = _download_drive_image_bytes(drive_fid)
+        if raw_bytes:
+            b64 = base64.b64encode(raw_bytes).decode()
+            return f"data:image/png;base64,{b64}"
+    return ""
 
 def get_local_product_pil_image(ma_sp, size=(44, 44), radius=6):
-    """Đọc ảnh sản phẩm trong thư mục images/ theo Ma_SP để chèn vào phiếu xuất (bo góc gọn đẹp)."""
+    """Đọc ảnh sản phẩm theo Ma_SP từ thư mục cục bộ hoặc Google Drive để chèn vào phiếu xuất."""
     key = safe_str(ma_sp).upper()
     if not key:
-        return None
-    img_path = build_local_image_index().get(key)
-    if not img_path or not os.path.exists(img_path):
         return None
     try:
         resample = getattr(Image, "Resampling", Image).LANCZOS
-        im = Image.open(img_path).convert("RGBA")
+        im = None
+        img_path = build_local_image_index().get(key)
+        if img_path and os.path.exists(img_path):
+            im = Image.open(img_path).convert("RGBA")
+        else:
+            drive_fid = build_drive_image_index().get(key)
+            if drive_fid:
+                raw_bytes = _download_drive_image_bytes(drive_fid)
+                if raw_bytes:
+                    im = Image.open(io.BytesIO(raw_bytes)).convert("RGBA")
+        if im is None:
+            return None
         im = ImageOps.fit(im, size, method=resample)
         if radius > 0:
             mask = Image.new("L", size, 0)
@@ -2273,10 +2362,16 @@ elif nav == "➕ Lên đơn":
         for i in range(st.session_state.order_items_count):
             with st.container(border=True):
                 row_sp_options = list(filtered_ten_sp_list)
-                prev_sp = st.session_state.get(f"sp_{v}_{i}")
-                if prev_sp and prev_sp in all_active_ten_sp_list and prev_sp not in row_sp_options:
-                    row_sp_options = [prev_sp] + row_sp_options
-                ten_sp = st.selectbox(f"Sản phẩm #{i+1}", row_sp_options, key=f"sp_{v}_{i}")
+                sp_key = f"sp_{v}_{i}"
+                prev_sp = st.session_state.get(sp_key)
+                if prev_sp and prev_sp not in row_sp_options:
+                    # Nếu người dùng đang lọc theo danh mục cụ thể, đưa sản phẩm đầu tiên của danh mục đó lên chọn mặc định
+                    # thay vì ép giữ lại sản phẩm cũ của danh mục khác (như Bánh mì Hamburger khi đang chọn BÁNH HỘP THIẾC)
+                    if sel_order_dm != "Tất cả danh mục":
+                        st.session_state[sp_key] = row_sp_options[0] if row_sp_options else None
+                    elif prev_sp in all_active_ten_sp_list:
+                        row_sp_options = [prev_sp] + row_sp_options
+                ten_sp = st.selectbox(f"Sản phẩm #{i+1}", row_sp_options, key=sp_key)
                 sp_row = san_pham_df[san_pham_df["Ten_SP"] == ten_sp]
                 sp_info = sp_row.iloc[0] if not sp_row.empty else {}
                 ma_sp_cur = safe_str(sp_info.get("Ma_SP"))
