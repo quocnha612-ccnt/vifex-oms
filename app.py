@@ -2289,10 +2289,23 @@ elif nav == "➕ Lên đơn":
         st.success(f"Đã tạo đơn **{msg}** — tổng giá trị: **{money(money_val)}**")
         del st.session_state.just_created_order
 
-    # 1. THÔNG TIN CHUNG
+    # Quản lý danh sách chỉ số dòng sản phẩm để có thể xóa trực tiếp từng dòng bất kỳ
+    rows_state_key = f"order_row_ids_{v}"
+    next_id_key = f"order_next_row_id_{v}"
+    if rows_state_key not in st.session_state:
+        init_cnt = max(1, int(st.session_state.get("order_items_count", 1)))
+        st.session_state[rows_state_key] = list(range(init_cnt))
+        st.session_state[next_id_key] = init_cnt
+
+    row_ids = list(st.session_state[rows_state_key])
+    if not row_ids:
+        row_ids = [st.session_state[next_id_key]]
+        st.session_state[rows_state_key] = row_ids
+        st.session_state[next_id_key] += 1
+
+    # Thanh thông tin khách hàng gọn gàng trên 1 hàng ngang
     with st.container(border=True):
-        st.markdown("<div style='font-size:13px;font-weight:800;color:#15503F;letter-spacing:0.3px;margin-bottom:4px;'>THÔNG TIN CHUNG</div>", unsafe_allow_html=True)
-        r_info1, r_info2, r_info3, r_info4 = st.columns([1.8, 1.0, 1.1, 1.3])
+        r_info1, r_info2, r_info3, r_info4 = st.columns([1.85, 1.0, 1.05, 1.3], vertical_alignment="center")
         ten_npp = r_info1.selectbox("Khách hàng (NPP)", khach_hang_df["Ten_NPP"].dropna().tolist(), key=f"fnpp_{v}")
         ngay_len_don = r_info2.date_input("Ngày lên đơn", value=date.today(), key=f"fdate_{v}")
         hinh_thuc_tt = r_info3.selectbox("Hình thức thanh toán", ["Tiền mặt", "Chuyển khoản", "Công nợ", "Khác"], key=f"fhttt_{v}")
@@ -2310,16 +2323,9 @@ elif nav == "➕ Lên đơn":
 
         r_info4.markdown(
             f'<div class="sale-pill" style="margin-top:20px;background:#F8FAFC;border-color:#E2E8F0;color:#0F172A;">'
-            f'<span style="color:#64748B;font-size:12px;">Sale phụ trách:</span>'
-            f'<b style="color:#15503F;">{sale_disp_name or "Chưa gán"}</b></div>',
+            f'<span style="color:#64748B;font-size:11.5px;">Sale:</span>'
+            f'<b style="color:#15503F;font-size:12.5px;">{sale_disp_name or "Chưa gán"}</b></div>',
             unsafe_allow_html=True
-        )
-
-        ghi_chu_tt = st.text_input(
-            "Ghi chú giao hàng / thanh toán",
-            "",
-            placeholder="Nhập ghi chú giao hàng / thanh toán (nếu có)...",
-            key=f"fnote_{v}"
         )
 
     col_tt_sp = next((c for c in san_pham_df.columns if "trang_thai" in str(c).lower() or "trạng thái" in str(c).lower()), None)
@@ -2336,157 +2342,215 @@ elif nav == "➕ Lên đơn":
 
     dm_options = sorted([str(x).strip() for x in active_sp[col_dm_sp].dropna().unique() if str(x).strip()]) if col_dm_sp else []
 
-    # 2. DANH SÁCH SẢN PHẨM + BỘ LỌC DANH MỤC + THÊM / BỚT SẢN PHẨM
-    with st.container(border=True):
-        ch_sp, ch_cat_lbl, ch_cat, ch_add, ch_rem = st.columns([1.5, 0.85, 1.35, 0.85, 0.85], vertical_alignment="center")
-        ch_sp.markdown("<div style='font-size:13.5px;font-weight:800;color:#15503F;'>📦 DANH SÁCH SẢN PHẨM</div>", unsafe_allow_html=True)
-        ch_cat_lbl.markdown("<div style='font-size:12px;font-weight:600;color:#64748B;text-align:right;'>Lọc theo Danh mục:</div>", unsafe_allow_html=True)
-        sel_order_dm = ch_cat.selectbox("Lọc Danh mục", ["Tất cả danh mục"] + dm_options, key=f"f_order_dm_{v}", label_visibility="collapsed")
-        if ch_add.button("➕ Thêm SP", key="badd", use_container_width=True):
-            st.session_state.order_items_count += 1; st.rerun()
-        if ch_rem.button("➖ Bớt SP", key="brem", disabled=(st.session_state.order_items_count <= 1), use_container_width=True):
-            st.session_state.order_items_count -= 1; st.rerun()
+    # Bố cục 2 cột chính: Trái (Danh sách sản phẩm dạng hàng ngang gọn nhẹ) | Phải (Tóm tắt & Chốt đơn)
+    col_sp_main, col_order_summary = st.columns([2.25, 1.05], gap="medium")
 
-        all_active_ten_sp_list = active_sp["Ten_SP"].dropna().tolist()
-        if col_dm_sp and sel_order_dm != "Tất cả danh mục":
-            filtered_ten_sp_list = active_sp[active_sp[col_dm_sp].astype(str).str.strip() == sel_order_dm]["Ten_SP"].dropna().tolist() or all_active_ten_sp_list
-        else:
-            filtered_ten_sp_list = all_active_ten_sp_list
+    line_items = []
+    est_total = 0.0
+    tot_sl_dat = 0.0
+    tot_tang = 0.0
+    tot_ck_applied = 0.0
+    summary_rows_html = []
 
-        line_items = []
-        est_total = 0.0
-        tot_sl_dat = 0.0
-        tot_tang = 0.0
-        tot_ck_applied = 0.0
+    with col_sp_main:
+        with st.container(border=True):
+            # Hàng công cụ lọc danh mục + tìm nhanh + nút thêm sản phẩm
+            tb1, tb2, tb3, tb4 = st.columns([1.2, 1.25, 1.15, 0.9], vertical_alignment="center")
+            tb1.markdown("<div style='font-size:13.5px;font-weight:800;color:#15503F;'>📦 DANH SÁCH SẢN PHẨM</div>", unsafe_allow_html=True)
+            sel_order_dm = tb2.selectbox("Lọc theo Danh mục", ["Tất cả danh mục"] + dm_options, key=f"f_order_dm_{v}", label_visibility="collapsed")
+            sp_search_q = tb3.text_input("Tìm sản phẩm", "", placeholder="🔍 Tìm mã / tên SP...", key=f"f_order_q_{v}", label_visibility="collapsed")
+            if tb4.button("➕ Thêm SP", key="badd", use_container_width=True):
+                nid = st.session_state[next_id_key]
+                st.session_state[rows_state_key].append(nid)
+                st.session_state[next_id_key] = nid + 1
+                st.session_state.order_items_count = len(st.session_state[rows_state_key])
+                st.rerun()
 
-        for i in range(st.session_state.order_items_count):
-            with st.container(border=True):
-                row_sp_options = list(filtered_ten_sp_list)
-                sp_key = f"sp_{v}_{i}"
-                prev_sp = st.session_state.get(sp_key)
-                if prev_sp and prev_sp not in row_sp_options:
-                    # Nếu người dùng đang lọc theo danh mục cụ thể, đưa sản phẩm đầu tiên của danh mục đó lên chọn mặc định
-                    # thay vì ép giữ lại sản phẩm cũ của danh mục khác (như Bánh mì Hamburger khi đang chọn BÁNH HỘP THIẾC)
-                    if sel_order_dm != "Tất cả danh mục":
-                        st.session_state[sp_key] = row_sp_options[0] if row_sp_options else None
-                    elif prev_sp in all_active_ten_sp_list:
-                        row_sp_options = [prev_sp] + row_sp_options
-                ten_sp = st.selectbox(f"Sản phẩm #{i+1}", row_sp_options, key=sp_key)
-                sp_row = san_pham_df[san_pham_df["Ten_SP"] == ten_sp]
-                sp_info = sp_row.iloc[0] if not sp_row.empty else {}
-                ma_sp_cur = safe_str(sp_info.get("Ma_SP"))
-                cur_price = lookup_gia(ma_sp_cur, ngay_len_don, lich_su_gia_df) if ma_sp_cur else 0.0
-                dvt_cur = safe_str(sp_info.get(col_dvt_sp)) if col_dvt_sp else "Thùng"
+            filtered_sp_df = active_sp.copy()
+            if col_dm_sp and sel_order_dm != "Tất cả danh mục":
+                sub_dm = filtered_sp_df[filtered_sp_df[col_dm_sp].astype(str).str.strip() == sel_order_dm]
+                if not sub_dm.empty:
+                    filtered_sp_df = sub_dm
+            if sp_search_q.strip():
+                q_sp = sp_search_q.strip().lower()
+                mask_sp = filtered_sp_df["Ten_SP"].astype(str).str.lower().str.contains(q_sp, na=False)
+                if "Ma_SP" in filtered_sp_df.columns:
+                    mask_sp = mask_sp | filtered_sp_df["Ma_SP"].astype(str).str.lower().str.contains(q_sp, na=False)
+                sub_q = filtered_sp_df[mask_sp]
+                if not sub_q.empty:
+                    filtered_sp_df = sub_q
 
-                img_url = get_local_product_image_data_uri(ma_sp_cur)
-                if not img_url and col_img_sp:
-                    raw_img = safe_str(sp_info.get(col_img_sp))
-                    img_url = normalize_image_url(raw_img)
-                thumb_inner = f'<img src="{img_url}" onerror="this.outerHTML=String.fromCodePoint(128230);" />' if img_url else "📦"
+            all_active_ten_sp_list = active_sp["Ten_SP"].dropna().tolist()
+            filtered_ten_sp_list = filtered_sp_df["Ten_SP"].dropna().tolist() or all_active_ten_sp_list
 
-                # Đọc trước giá trị hiện tại để tính Giá sau chiết khấu & Thành tiền (Đơn giá x SL đặt) đồng bộ
-                sl_cur_pre = float(st.session_state.get(f"sl_{v}_{i}", 0) or 0)
-                ck_enabled_pre = bool(st.session_state.get(f"ck_chk_{v}_{i}", False))
-                ck_mode_pre = st.session_state.get(f"ck_mode_{v}_{i}", "Số tiền (đ)")
-                ck_val_pre = float(st.session_state.get(f"ck_val_{v}_{i}", 0) or 0)
+            for idx_pos, rid in enumerate(row_ids):
+                with st.container(border=True):
+                    row_sp_options = list(filtered_ten_sp_list)
+                    sp_key = f"sp_{v}_{rid}"
+                    prev_sp = st.session_state.get(sp_key)
+                    if prev_sp and prev_sp not in row_sp_options:
+                        if sel_order_dm != "Tất cả danh mục" or sp_search_q.strip():
+                            st.session_state[sp_key] = row_sp_options[0] if row_sp_options else None
+                        elif prev_sp in all_active_ten_sp_list:
+                            row_sp_options = [prev_sp] + row_sp_options
 
-                raw_line_pre = sl_cur_pre * cur_price
-                if ck_enabled_pre:
-                    if ck_mode_pre == "Phần trăm (%)":
-                        pct_clamped = max(0.0, min(100.0, ck_val_pre))
-                        ck_amount_pre = raw_line_pre * (pct_clamped / 100.0)
+                    # Hàng trên cùng của thẻ dòng SP: Chọn sản phẩm + Nút xóa trực tiếp dòng đó
+                    r_top_sp, r_top_del = st.columns([5.2, 0.55], vertical_alignment="center")
+                    ten_sp = r_top_sp.selectbox(
+                        f"Sản phẩm #{idx_pos + 1}",
+                        row_sp_options,
+                        key=sp_key,
+                        label_visibility="collapsed"
+                    )
+                    if r_top_del.button("🗑️", key=f"del_row_{v}_{rid}", help="Xóa dòng sản phẩm này", disabled=(len(row_ids) <= 1), use_container_width=True):
+                        st.session_state[rows_state_key] = [x for x in row_ids if x != rid]
+                        st.session_state.order_items_count = len(st.session_state[rows_state_key])
+                        st.rerun()
+
+                    sp_row = san_pham_df[san_pham_df["Ten_SP"] == ten_sp]
+                    sp_info = sp_row.iloc[0] if not sp_row.empty else {}
+                    ma_sp_cur = safe_str(sp_info.get("Ma_SP"))
+                    cur_price = lookup_gia(ma_sp_cur, ngay_len_don, lich_su_gia_df) if ma_sp_cur else 0.0
+                    dvt_cur = safe_str(sp_info.get(col_dvt_sp)) if col_dvt_sp else "Thùng"
+
+                    img_url = get_local_product_image_data_uri(ma_sp_cur)
+                    if not img_url and col_img_sp:
+                        raw_img = safe_str(sp_info.get(col_img_sp))
+                        img_url = normalize_image_url(raw_img)
+                    thumb_inner = f'<img src="{img_url}" onerror="this.outerHTML=String.fromCodePoint(128230);" />' if img_url else "📦"
+
+                    # Đọc trước giá trị hiện tại để tính Giá sau CK & Thành tiền đồng bộ
+                    sl_pre = float(st.session_state.get(f"sl_{v}_{rid}", 0) or 0)
+                    ck_on_pre = bool(st.session_state.get(f"ck_chk_{v}_{rid}", False))
+                    ck_mode_pre = st.session_state.get(f"ck_mode_{v}_{rid}", "đ")
+                    ck_val_pre = float(st.session_state.get(f"ck_val_{v}_{rid}", 0) or 0)
+
+                    raw_line_pre = sl_pre * cur_price
+                    if ck_on_pre:
+                        if ck_mode_pre == "%":
+                            ck_amt_pre = round(raw_line_pre * (max(0.0, min(100.0, ck_val_pre)) / 100.0), 0)
+                        else:
+                            ck_amt_pre = max(0.0, ck_val_pre)
                     else:
-                        ck_amount_pre = max(0.0, ck_val_pre)
-                else:
-                    ck_amount_pre = 0.0
+                        ck_amt_pre = 0.0
 
-                line_after_ck_pre = max(0.0, raw_line_pre - ck_amount_pre)
-                unit_price_after_ck = (line_after_ck_pre / sl_cur_pre) if sl_cur_pre > 0 else cur_price
+                    line_after_ck_pre = max(0.0, raw_line_pre - ck_amt_pre)
+                    unit_after_ck_pre = (line_after_ck_pre / sl_pre) if sl_pre > 0 else cur_price
 
-                # Hàng thông tin SP + Giá bán (sau CK) + Thành tiền (Đơn giá x SL) thẳng hàng
-                info_col, price_col, total_col = st.columns([1.85, 1.15, 1.15], vertical_alignment="center")
-                with info_col:
-                    st.markdown(
-                        f'<div style="display:flex;align-items:center;gap:10px;">'
-                        f'<div class="sp-thumb">{thumb_inner}</div>'
-                        f'<div class="sp-meta">'
-                        f'Mã: <b>{ma_sp_cur or "—"}</b> • ĐVT: <b>{dvt_cur or "Thùng"}</b><br/>'
-                        f'Đơn giá gốc: <b style="color:#15503F;">{money(cur_price)}</b>'
+                    # Hàng ngang siêu gọn: [Ảnh + Mã/ĐVT/Giá gốc] | [SL đặt] | [Tặng] | [Chiết khấu] | [Giá sau CK & Thành tiền]
+                    c_img, c_sl, c_tg, c_ck, c_res = st.columns([1.65, 0.9, 0.85, 1.15, 1.35], vertical_alignment="center")
+
+                    c_img.markdown(
+                        f'<div style="display:flex;align-items:center;gap:8px;padding-top:4px;">'
+                        f'<div class="sp-thumb" style="width:42px;height:42px;min-width:42px;">{thumb_inner}</div>'
+                        f'<div style="font-size:11.5px;line-height:1.35;color:#475569;">'
+                        f'<b style="color:#0F172A;">{ma_sp_cur or "—"}</b> • {dvt_cur or "Thùng"}<br/>'
+                        f'Giá gốc: <b style="color:#15503F;">{money(cur_price)}</b>'
                         f'</div></div>',
                         unsafe_allow_html=True
                     )
-                with price_col:
-                    ck_badge = '<span style="background:#FEE2E2;color:#D92B2B;font-size:10.5px;padding:1px 6px;border-radius:999px;font-weight:700;">Đã áp dụng CK</span>' if (ck_enabled_pre and ck_amount_pre > 0) else '<span style="color:#64748B;font-size:11px;">Giá niêm yết</span>'
-                    st.markdown(
-                        f'<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:6px 10px;">'
-                        f'<div style="font-size:11px;font-weight:600;color:#64748B;">Giá bán (sau CK) • {ck_badge}</div>'
-                        f'<div style="font-size:14.5px;font-weight:800;color:#D92B2B;margin-top:1px;">{money(unit_price_after_ck)} <span style="font-size:11px;font-weight:500;color:#64748B;">/ {dvt_cur or "Thùng"}</span></div>'
+
+                    sl_dat = c_sl.number_input("SL đặt", min_value=0, value=0, key=f"sl_{v}_{rid}")
+                    tang = c_tg.number_input("Tặng", min_value=0.0, value=0.0, step=0.1, key=f"t_{v}_{rid}")
+
+                    with c_ck:
+                        use_ck = st.checkbox("Chiết khấu", value=False, key=f"ck_chk_{v}_{rid}")
+                        chiet_khau_vnd = 0.0
+                        if use_ck:
+                            ck_c1, ck_c2 = st.columns([0.95, 1.35])
+                            ck_mode = ck_c1.selectbox("Loại", ["đ", "%"], key=f"ck_mode_{v}_{rid}", label_visibility="collapsed")
+                            raw_line_now = float(sl_dat) * cur_price
+                            if ck_mode == "%":
+                                pct_v = ck_c2.number_input("CK %", min_value=0.0, max_value=100.0, value=0.0, step=0.5, key=f"ck_val_{v}_{rid}", label_visibility="collapsed")
+                                chiet_khau_vnd = round(raw_line_now * (float(pct_v) / 100.0), 0)
+                            else:
+                                vnd_v = ck_c2.number_input("CK đ", min_value=0.0, value=0.0, step=10000.0, key=f"ck_val_{v}_{rid}", label_visibility="collapsed")
+                                chiet_khau_vnd = max(0.0, float(vnd_v))
+
+                    final_line_money = max(0.0, (float(sl_dat) * cur_price) - chiet_khau_vnd)
+                    unit_after_ck_now = (final_line_money / float(sl_dat)) if float(sl_dat) > 0 else cur_price
+
+                    c_res.markdown(
+                        f'<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:5px 8px;text-align:right;line-height:1.35;">'
+                        f'<div style="font-size:11px;color:#64748B;">Giá sau CK: <b style="color:#0F172A;">{money(unit_after_ck_now)}</b></div>'
+                        f'<div style="font-size:12.5px;font-weight:800;color:#15503F;">TT: {money(final_line_money)}</div>'
                         f'</div>',
                         unsafe_allow_html=True
                     )
-                with total_col:
-                    st.markdown(
-                        f'<div style="background:#EBF5F0;border:1px solid #C6DDD4;border-radius:8px;padding:6px 10px;text-align:right;">'
-                        f'<div style="font-size:11px;font-weight:600;color:#15503F;">Thành tiền ({int(sl_cur_pre) if sl_cur_pre.is_integer() else sl_cur_pre} × {money(cur_price)})</div>'
-                        f'<div style="font-size:14.5px;font-weight:800;color:#15503F;margin-top:1px;">{money(line_after_ck_pre)}</div>'
-                        f'</div>',
-                        unsafe_allow_html=True
-                    )
 
-                # Hàng nhập SL đặt, Tặng và nút tích Chiết khấu / Khuyến mãi (ẩn ô nhập khi chưa tích)
-                q_col, g_col, ck_tog_col = st.columns([1.05, 1.05, 1.3], vertical_alignment="center")
-                sl_dat = q_col.number_input("SL đặt", min_value=0, value=0, key=f"sl_{v}_{i}")
-                tang = g_col.number_input("Tặng", min_value=0.0, value=0.0, step=0.1, key=f"t_{v}_{i}")
-                with ck_tog_col:
-                    st.write("")
-                    use_ck = st.checkbox("Áp dụng Chiết khấu / Khuyến mãi", value=False, key=f"ck_chk_{v}_{i}")
+                    est_total += final_line_money
+                    tot_sl_dat += float(sl_dat)
+                    tot_tang += float(tang)
+                    tot_ck_applied += chiet_khau_vnd
+                    line_items.append((ten_sp, sl_dat, tang, chiet_khau_vnd))
 
-                # Chỉ hiện ô chọn % hoặc gõ số tiền chiết khấu khi tích chọn
-                chiet_khau_vnd = 0.0
-                if use_ck:
-                    m_col, val_col, amt_col = st.columns([1.05, 1.25, 1.1], vertical_alignment="center")
-                    ck_mode = m_col.selectbox("Kiểu CK", ["Số tiền (đ)", "Phần trăm (%)"], key=f"ck_mode_{v}_{i}")
-                    raw_line_now = float(sl_dat) * cur_price
-                    if ck_mode == "Phần trăm (%)":
-                        pct_val = val_col.number_input("Chiết khấu (%)", min_value=0.0, max_value=100.0, value=0.0, step=0.5, key=f"ck_val_{v}_{i}")
-                        chiet_khau_vnd = round(raw_line_now * (float(pct_val) / 100.0), 0)
-                    else:
-                        vnd_val = val_col.number_input("Chiết khấu (đ)", min_value=0.0, value=0.0, step=10000.0, key=f"ck_val_{v}_{i}")
-                        chiet_khau_vnd = max(0.0, float(vnd_val))
-                    amt_col.markdown(
-                        f'<div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:6px 10px;margin-top:20px;font-size:12px;color:#D92B2B;">'
-                        f'Giảm trừ: <b>-{money(chiet_khau_vnd)}</b></div>',
-                        unsafe_allow_html=True
-                    )
+                    if float(sl_dat) > 0 or float(tang) > 0:
+                        short_sp = ten_sp if len(ten_sp) <= 28 else (ten_sp[:26] + "…")
+                        qty_tag = f"{int(sl_dat)} {dvt_cur or 'Thùng'}"
+                        if float(tang) > 0:
+                            tg_s = int(tang) if float(tang).is_integer() else round(float(tang), 1)
+                            qty_tag += f" (+{tg_s} tặng)"
+                        summary_rows_html.append(
+                            f'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-size:12px;padding:3px 0;border-bottom:1px dashed #F1F5F9;">'
+                            f'<span style="color:#334155;">• <b>{ma_sp_cur}</b> ({short_sp}) × {qty_tag}</span>'
+                            f'<b style="color:#0F172A;white-space:nowrap;">{money(final_line_money)}</b>'
+                            f'</div>'
+                        )
 
-                final_line_money = max(0.0, (float(sl_dat) * cur_price) - chiet_khau_vnd)
-                est_total += final_line_money
-                tot_sl_dat += float(sl_dat)
-                tot_tang += float(tang)
-                tot_ck_applied += chiet_khau_vnd
-                line_items.append((ten_sp, sl_dat, tang, chiet_khau_vnd))
+            if st.button("➕ Thêm dòng sản phẩm mới", key="badd_bottom", use_container_width=True):
+                nid = st.session_state[next_id_key]
+                st.session_state[rows_state_key].append(nid)
+                st.session_state[next_id_key] = nid + 1
+                st.session_state.order_items_count = len(st.session_state[rows_state_key])
+                st.rerun()
 
-    # 3. TỔNG TIỀN CẦN THANH TOÁN & CHỐT ĐƠN
-    with st.container(border=True):
-        tot_left, tot_mid, tot_right = st.columns([1.4, 1.6, 1.1], vertical_alignment="center")
-        sl_dat_fmt = int(tot_sl_dat) if float(tot_sl_dat).is_integer() else round(tot_sl_dat, 1)
-        tang_fmt = int(tot_tang) if float(tot_tang).is_integer() else round(tot_tang, 1)
-        tot_left.markdown(
-            f'<div style="font-size:12.5px;color:#475569;line-height:1.5;">'
-            f'SL đặt: <b>{sl_dat_fmt}</b> • Tặng: <b>{tang_fmt}</b><br/>'
-            f'Tổng chiết khấu: <b style="color:#D92B2B;">-{money(tot_ck_applied)}</b></div>',
-            unsafe_allow_html=True
-        )
-        tot_mid.markdown(
-            f'<div class="order-live-total-card">'
-            f'<span class="order-live-total-title">TỔNG TIỀN CẦN THANH TOÁN:</span>'
-            f'<span class="order-live-total-value">{money(est_total)}</span>'
-            f'</div>',
-            unsafe_allow_html=True
-        )
-        with tot_right:
+    # CỘT PHẢI: TÓM TẮT ĐƠN HÀNG & XÁC NHẬN TẠO ĐƠN
+    with col_order_summary:
+        with st.container(border=True):
+            st.markdown("<div style='font-size:13.5px;font-weight:800;color:#15503F;border-bottom:1px solid #EAEEF4;padding-bottom:6px;margin-bottom:6px;'>🛒 TÓM TẮT ĐƠN HÀNG</div>", unsafe_allow_html=True)
+            st.markdown(
+                f'<div style="font-size:12px;color:#475569;line-height:1.5;margin-bottom:6px;">'
+                f'Khách hàng: <b style="color:#0F172A;">{ten_npp}</b> ({ma_kh or "—"})<br/>'
+                f'Ngày lên đơn: <b>{ngay_len_don.strftime("%d/%m/%Y")}</b> • TT: <b>{hinh_thuc_tt}</b>'
+                f'</div>',
+                unsafe_allow_html=True
+            )
+
+            if summary_rows_html:
+                st.markdown("".join(summary_rows_html), unsafe_allow_html=True)
+            else:
+                st.markdown('<div style="font-size:12px;color:#94A3B8;font-style:italic;padding:6px 0;">Chưa nhập số lượng sản phẩm nào...</div>', unsafe_allow_html=True)
+
+            sl_dat_fmt = int(tot_sl_dat) if float(tot_sl_dat).is_integer() else round(tot_sl_dat, 1)
+            tang_fmt = int(tot_tang) if float(tot_tang).is_integer() else round(tot_tang, 1)
+            st.markdown(
+                f'<div style="margin-top:8px;padding-top:6px;border-top:1px solid #EAEEF4;font-size:12.5px;line-height:1.6;color:#334155;">'
+                f'<div style="display:flex;justify-content:space-between;"><span>Tổng số lượng đặt:</span><b>{sl_dat_fmt} Thùng</b></div>'
+                f'<div style="display:flex;justify-content:space-between;"><span>Tổng số lượng tặng:</span><b>{tang_fmt}</b></div>'
+                f'<div style="display:flex;justify-content:space-between;"><span>Tổng chiết khấu:</span><b style="color:#D92B2B;">-{money(tot_ck_applied)}</b></div>'
+                f'</div>',
+                unsafe_allow_html=True
+            )
+
+            st.markdown(
+                f'<div style="background:#15503F;color:#FFFFFF;border-radius:10px;padding:10px 14px;margin:8px 0;">'
+                f'<div style="font-size:11px;font-weight:600;opacity:0.9;letter-spacing:0.3px;">TỔNG TIỀN THANH TOÁN</div>'
+                f'<div style="font-size:22px;font-weight:800;line-height:1.2;margin-top:2px;">{money(est_total)}</div>'
+                f'</div>',
+                unsafe_allow_html=True
+            )
+
             with st.container(key="btn_submit_order"):
-                submit_clicked = st.button("✅ Tạo đơn hàng", use_container_width=True, type="primary")
+                submit_clicked = st.button("✅ XÁC NHẬN TẠO ĐƠN HÀNG", use_container_width=True, type="primary")
+
+            ghi_chu_tt = st.text_area(
+                "Ghi chú giao hàng / thanh toán",
+                "",
+                placeholder="Ghi chú giao hàng / thanh toán...",
+                height=72,
+                key=f"fnote_{v}",
+                label_visibility="collapsed"
+            )
 
     if submit_clicked:
         valid_items = [li for li in line_items if li[1] > 0]
@@ -2501,7 +2565,12 @@ elif nav == "➕ Lên đơn":
             tt = float(sl * pr - ck)
             tot += tt
             ctdh_ws.append_row([next_code(ctdh_ws, 1, "CT", 5), str(ma_don), str(sp_m), int(sl), float(tg), float(pr), float(ck), float(tt), float(sl + tg), "Lên đơn", int(ngay_len_don.month), int(ngay_len_don.year)], value_input_option="USER_ENTERED")
-        st.session_state.order_items_count = 1; st.session_state.order_form_version += 1
+        st.session_state.order_items_count = 1
+        if rows_state_key in st.session_state:
+            del st.session_state[rows_state_key]
+        if next_id_key in st.session_state:
+            del st.session_state[next_id_key]
+        st.session_state.order_form_version += 1
         st.session_state.just_created_order = (ma_don, tot); refresh(); st.rerun()
 
 elif nav == "💰 Lương Sale":
