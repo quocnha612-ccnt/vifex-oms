@@ -1672,8 +1672,8 @@ if "order_form_version" not in st.session_state: st.session_state.order_form_ver
 if "home_filter_category" not in st.session_state: st.session_state.home_filter_category = None
 if "home_filter_value" not in st.session_state: st.session_state.home_filter_value = None
 
-NAV_OPTIONS = ["Trang chủ", "Đơn hàng", "Lên đơn", "Lương Sale", "Dashboard", "Khách hàng"]
-NAV_ICONS = {"Trang chủ": "🏠", "Đơn hàng": "📦", "Lên đơn": "➕", "Lương Sale": "💰", "Dashboard": "📊", "Khách hàng": "👥"}
+NAV_OPTIONS = ["Trang chủ", "Đơn hàng", "Lên đơn", "Báo giá", "Lương Sale", "Dashboard", "Khách hàng"]
+NAV_ICONS = {"Trang chủ": "🏠", "Đơn hàng": "📦", "Lên đơn": "➕", "Báo giá": "📄", "Lương Sale": "💰", "Dashboard": "📊", "Khách hàng": "👥"}
 
 with st.sidebar:
     _logo_b64 = get_logo_base64()
@@ -1817,6 +1817,446 @@ def render_order_detail_inline(ma_don):
 
         if st.button("← Đóng xem chi tiết", key=f"close_{ma_don}", use_container_width=True):
             st.session_state.selected_order = None; st.rerun()
+
+
+def build_quotation_html(
+    comp_name, comp_addr, comp_hotline, effective_date_str, until_changed,
+    customer_label, area_label, items_data, orientation="A4 Dọc (Portrait)",
+    flow_text="", term1_text="", term2_text="", bank_line1="", bank_line2="", bank_line3="",
+    wishes_text="", show_signatures=False
+):
+    logo_b64 = get_logo_base64()
+    logo_html = f'<img src="data:image/png;base64,{logo_b64}" style="height:64px;object-fit:contain;" />' if logo_b64 else '<div style="font-weight:900;font-size:24px;color:#15503F;">VIFEX</div>'
+    eff_sub = f"(bảng giá có hiệu lực từ ngày {effective_date_str}{' đến khi có thay đổi' if until_changed else ''})"
+
+    has_ck = any(safe_str(it.get("chiet_khau")) not in ["", "0", "0%", "0đ"] for it in items_data)
+    has_ctkm = any(safe_str(it.get("ctkm")) not in ["", "-"] for it in items_data)
+
+    headers = ["STT", "SẢN PHẨM", "HÌNH ẢNH", "ĐƠN VỊ/<br/>THÙNG", "GIÁ NPP<br/>KHU VỰC"]
+    if has_ck:
+        headers.append("CHIẾT<br/>KHẤU")
+    if has_ctkm:
+        headers.append("CTKM")
+
+    th_html = "".join(
+        f'<th style="background:#EBF5F0;color:#0F172A;font-weight:800;font-size:11.5px;padding:8px 6px;border:1px solid #CBD5E1;text-align:center;">{h}</th>'
+        for h in headers
+    )
+
+    rows_html = []
+    for idx_q, it in enumerate(items_data, start=1):
+        img_uri = get_local_product_image_data_uri(it.get("ma_sp", ""))
+        if not img_uri and it.get("img_url"):
+            img_uri = it["img_url"]
+        img_cell = (
+            f'<img src="{img_uri}" style="width:66px;height:66px;object-fit:contain;border-radius:6px;" />'
+            if img_uri else '<span style="color:#94A3B8;font-size:11px;">—</span>'
+        )
+        unit_disp = safe_str(it.get("quy_cach")) or safe_str(it.get("dvt")) or "Thùng"
+        price_disp = f"{float(it.get('gia_npp', 0) or 0):,.0f}".replace(",", ".")
+        cells = [
+            f'<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;font-size:12px;">{idx_q}</td>',
+            f'<td style="border:1px solid #CBD5E1;padding:6px 8px;text-align:left;font-size:12px;font-weight:600;color:#0F172A;">{safe_str(it.get("ten_sp"))}</td>',
+            f'<td style="border:1px solid #CBD5E1;padding:5px;text-align:center;">{img_cell}</td>',
+            f'<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;font-size:12px;">{unit_disp}</td>',
+            f'<td style="border:1px solid #CBD5E1;padding:6px 8px;text-align:right;font-size:12.5px;font-weight:700;color:#0F172A;">{price_disp}</td>',
+        ]
+        if has_ck:
+            ck_txt = safe_str(it.get("chiet_khau")) or "—"
+            cells.append(f'<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;font-size:11.5px;color:#D92B2B;font-weight:600;">{ck_txt}</td>')
+        if has_ctkm:
+            ctkm_txt = safe_str(it.get("ctkm")) or "—"
+            cells.append(f'<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;font-size:11.5px;color:#15503F;font-weight:600;">{ctkm_txt}</td>')
+        rows_html.append("<tr>" + "".join(cells) + "</tr>")
+
+    cust_meta = ""
+    if customer_label or area_label:
+        parts_m = []
+        if customer_label:
+            parts_m.append(f"Kính gửi: <b>{customer_label}</b>")
+        if area_label:
+            parts_m.append(f"Khu vực: <b>{area_label}</b>")
+        cust_meta = f'<div style="font-size:12px;color:#334155;margin:4px 0 8px 0;text-align:left;">{" &nbsp;|&nbsp; ".join(parts_m)}</div>'
+
+    sig_html = ""
+    if show_signatures:
+        sig_html = (
+            '<div style="display:flex;justify-content:space-between;margin-top:18px;padding:0 28px;font-size:12px;text-align:center;">'
+            '<div><b>ĐẠI DIỆN CÔNG TY TNHH VIFEX</b><br/><span style="font-size:11px;color:#64748B;">(Ký và đóng dấu)</span></div>'
+            '<div><b>ĐẠI DIỆN NHÀ PHÂN PHỐI</b><br/><span style="font-size:11px;color:#64748B;">(Ký và ghi rõ họ tên)</span></div>'
+            '</div>'
+        )
+
+    max_w = "920px" if "Ngang" in orientation else "740px"
+    html = f"""
+    <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:18px 20px;max-width:{max_w};margin:0 auto;font-family:'Times New Roman', serif;color:#0F172A;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;">
+            <div style="flex:0 0 110px;text-align:left;">{logo_html}</div>
+            <div style="flex:1;text-align:center;line-height:1.4;">
+                <div style="font-size:15px;font-weight:800;">{comp_name}</div>
+                <div style="font-size:12px;font-weight:700;">{comp_addr}</div>
+                <div style="font-size:12px;font-weight:700;">{comp_hotline}</div>
+            </div>
+            <div style="flex:0 0 40px;"></div>
+        </div>
+        <div style="text-align:center;margin:8px 0 6px 0;">
+            <div style="font-size:20px;font-weight:800;letter-spacing:0.5px;">BẢNG GIÁ</div>
+            <div style="font-size:12px;font-style:italic;font-weight:700;">{eff_sub}</div>
+        </div>
+        {cust_meta}
+        <table style="width:100%;border-collapse:collapse;margin-top:4px;">
+            <thead><tr>{th_html}</tr></thead>
+            <tbody>{"".join(rows_html)}</tbody>
+        </table>
+        <div style="margin-top:12px;font-size:11.5px;line-height:1.55;">
+            <div style="color:#D92B2B;font-weight:800;">Quy trình &nbsp;&nbsp; {flow_text}</div>
+            <div style="margin-left:54px;font-weight:700;color:#0F172A;">
+                <div>{term1_text}</div>
+                <div>{term2_text}</div>
+            </div>
+            <div style="margin-left:68px;margin-top:8px;color:#0F172A;">
+                <div>{bank_line1}</div>
+                <div>{bank_line2}</div>
+                <div>{bank_line3}</div>
+            </div>
+            <div style="text-align:center;color:#D92B2B;font-weight:800;font-size:13.5px;margin-top:12px;">
+                {wishes_text}
+            </div>
+        </div>
+        {sig_html}
+    </div>
+    """
+    return html
+
+def generate_quotation_pdf_bytes(
+    comp_name, comp_addr, comp_hotline, effective_date_str, until_changed,
+    customer_label, area_label, items_data, orientation="A4 Dọc (Portrait)",
+    flow_text="", term1_text="", term2_text="", bank_line1="", bank_line2="", bank_line3="",
+    wishes_text="", show_signatures=False
+):
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image as RLImage
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.lib import colors
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+
+    font_path = None
+    for p in [os.path.join(os.path.dirname(__file__), "fonts", "NotoSans.ttf"), "NotoSans.ttf"]:
+        if os.path.exists(p):
+            font_path = p
+            break
+    font_reg = "Helvetica"
+    if font_path:
+        try:
+            pdfmetrics.registerFont(TTFont("NotoSans", font_path))
+            font_reg = "NotoSans"
+        except Exception:
+            pass
+
+    is_landscape = "Ngang" in orientation
+    pagesize = landscape(A4) if is_landscape else A4
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=pagesize, leftMargin=24, rightMargin=24, topMargin=22, bottomMargin=22)
+    avail_w = pagesize[0] - 48
+
+    st_center_bold = ParagraphStyle("cb", fontName=font_reg, fontSize=11, leading=14, alignment=1)
+    st_sub = ParagraphStyle("sub", fontName=font_reg, fontSize=9.5, leading=13, alignment=1)
+    st_title = ParagraphStyle("ttl", fontName=font_reg, fontSize=15, leading=19, alignment=1, spaceBefore=4, spaceAfter=2)
+    st_cell = ParagraphStyle("cell", fontName=font_reg, fontSize=9, leading=12, alignment=0)
+    st_cell_c = ParagraphStyle("cellc", fontName=font_reg, fontSize=9, leading=12, alignment=1)
+    st_cell_r = ParagraphStyle("cellr", fontName=font_reg, fontSize=9.5, leading=12, alignment=2)
+    st_th = ParagraphStyle("th", fontName=font_reg, fontSize=9, leading=11.5, alignment=1)
+
+    story = []
+    logo_el = ""
+    base_dir = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
+    for lp in ["logo.png", "2.png", os.path.join(base_dir, "logo.png"), os.path.join(base_dir, "2.png")]:
+        if os.path.exists(lp):
+            try:
+                logo_el = RLImage(lp, width=72, height=48, kind="proportional")
+                break
+            except Exception:
+                pass
+
+    hdr_text = Paragraph(
+        f"<b>{comp_name}</b><br/><b>{comp_addr}</b><br/><b>{comp_hotline}</b>",
+        st_center_bold
+    )
+    hdr_tbl = Table([[logo_el, hdr_text]], colWidths=[85, avail_w - 85])
+    hdr_tbl.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("ALIGN", (0, 0), (0, 0), "LEFT"),
+        ("ALIGN", (1, 0), (1, 0), "CENTER"),
+    ]))
+    story.append(hdr_tbl)
+    story.append(Paragraph("<b>BẢNG GIÁ</b>", st_title))
+    eff_sub = f"<i>(bảng giá có hiệu lực từ ngày {effective_date_str}{' đến khi có thay đổi' if until_changed else ''})</i>"
+    story.append(Paragraph(eff_sub, st_sub))
+
+    if customer_label or area_label:
+        meta_parts = []
+        if customer_label:
+            meta_parts.append(f"Kính gửi: <b>{customer_label}</b>")
+        if area_label:
+            meta_parts.append(f"Khu vực: <b>{area_label}</b>")
+        story.append(Spacer(1, 4))
+        story.append(Paragraph(" &nbsp;|&nbsp; ".join(meta_parts), st_cell))
+    story.append(Spacer(1, 6))
+
+    has_ck = any(safe_str(it.get("chiet_khau")) not in ["", "0", "0%", "0đ"] for it in items_data)
+    has_ctkm = any(safe_str(it.get("ctkm")) not in ["", "-"] for it in items_data)
+
+    headers = [
+        Paragraph("<b>STT</b>", st_th),
+        Paragraph("<b>SẢN PHẨM</b>", st_th),
+        Paragraph("<b>HÌNH ẢNH</b>", st_th),
+        Paragraph("<b>ĐƠN VỊ/<br/>THÙNG</b>", st_th),
+        Paragraph("<b>GIÁ NPP<br/>KHU VỰC</b>", st_th),
+    ]
+    if has_ck:
+        headers.append(Paragraph("<b>CHIẾT<br/>KHẤU</b>", st_th))
+    if has_ctkm:
+        headers.append(Paragraph("<b>CTKM</b>", st_th))
+
+    if has_ck and has_ctkm:
+        ratios = [0.06, 0.28, 0.16, 0.12, 0.14, 0.10, 0.14]
+    elif has_ck or has_ctkm:
+        ratios = [0.07, 0.32, 0.18, 0.13, 0.15, 0.15]
+    else:
+        ratios = [0.08, 0.36, 0.22, 0.16, 0.18]
+    col_widths = [avail_w * r for r in ratios]
+
+    table_rows = [headers]
+    for idx_q, it in enumerate(items_data, start=1):
+        pil_im = get_local_product_pil_image(it.get("ma_sp", ""), size=(56, 56), radius=4)
+        if pil_im is not None:
+            im_buf = io.BytesIO()
+            pil_im.save(im_buf, format="PNG")
+            im_buf.seek(0)
+            img_cell = RLImage(im_buf, width=52, height=52)
+        else:
+            img_cell = Paragraph("—", st_cell_c)
+
+        unit_disp = safe_str(it.get("quy_cach")) or safe_str(it.get("dvt")) or "Thùng"
+        price_disp = f"{float(it.get('gia_npp', 0) or 0):,.0f}".replace(",", ".")
+        row = [
+            Paragraph(str(idx_q), st_cell_c),
+            Paragraph(f"<b>{safe_str(it.get('ten_sp'))}</b>", st_cell),
+            img_cell,
+            Paragraph(unit_disp, st_cell_c),
+            Paragraph(f"<b>{price_disp}</b>", st_cell_r),
+        ]
+        if has_ck:
+            row.append(Paragraph(f"<font color='#D92B2B'><b>{safe_str(it.get('chiet_khau')) or '—'}</b></font>", st_cell_c))
+        if has_ctkm:
+            row.append(Paragraph(f"<font color='#15503F'><b>{safe_str(it.get('ctkm')) or '—'}</b></font>", st_cell_c))
+        table_rows.append(row)
+
+    q_tbl = Table(table_rows, colWidths=col_widths, repeatRows=1)
+    q_tbl.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#EBF5F0")),
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.HexColor("#CBD5E1")),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+    ]))
+    story.append(q_tbl)
+    story.append(Spacer(1, 10))
+
+    st_foot_red = ParagraphStyle("fr", fontName=font_reg, fontSize=9, leading=13, textColor=colors.HexColor("#D92B2B"))
+    st_foot_blk = ParagraphStyle("fb", fontName=font_reg, fontSize=9, leading=13, leftIndent=46)
+    st_foot_bank = ParagraphStyle("fbk", fontName=font_reg, fontSize=9, leading=13, leftIndent=58, spaceBefore=4)
+    st_wish = ParagraphStyle("wsh", fontName=font_reg, fontSize=10.5, leading=14, alignment=1, textColor=colors.HexColor("#D92B2B"), spaceBefore=8)
+
+    story.append(Paragraph(f"<b>Quy trình &nbsp;&nbsp; {flow_text}</b>", st_foot_red))
+    if term1_text:
+        story.append(Paragraph(f"<b>{term1_text}</b>", st_foot_blk))
+    if term2_text:
+        story.append(Paragraph(f"<b>{term2_text}</b>", st_foot_blk))
+    bank_lines = "<br/>".join([x for x in [bank_line1, bank_line2, bank_line3] if safe_str(x)])
+    if bank_lines:
+        story.append(Paragraph(bank_lines, st_foot_bank))
+    if wishes_text:
+        story.append(Paragraph(f"<b>{wishes_text}</b>", st_wish))
+
+    if show_signatures:
+        story.append(Spacer(1, 14))
+        sig_tbl = Table(
+            [[
+                Paragraph("<b>ĐẠI DIỆN CÔNG TY TNHH VIFEX</b><br/><i>(Ký và đóng dấu)</i>", st_sub),
+                Paragraph("<b>ĐẠI DIỆN NHÀ PHÂN PHỐI</b><br/><i>(Ký và ghi rõ họ tên)</i>", st_sub),
+            ]],
+            colWidths=[avail_w * 0.5, avail_w * 0.5]
+        )
+        story.append(sig_tbl)
+
+    doc.build(story)
+    return buf.getvalue()
+
+def generate_quotation_excel_bytes(
+    comp_name, comp_addr, comp_hotline, effective_date_str, until_changed,
+    customer_label, area_label, items_data, orientation="A4 Dọc (Portrait)",
+    flow_text="", term1_text="", term2_text="", bank_line1="", bank_line2="", bank_line3="",
+    wishes_text="", show_signatures=False
+):
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from openpyxl.drawing.image import Image as XLImage
+    from openpyxl.utils import get_column_letter
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Bao_gia_VIFEX"
+
+    has_ck = any(safe_str(it.get("chiet_khau")) not in ["", "0", "0%", "0đ"] for it in items_data)
+    has_ctkm = any(safe_str(it.get("ctkm")) not in ["", "-"] for it in items_data)
+    headers = ["STT", "SẢN PHẨM", "HÌNH ẢNH", "ĐƠN VỊ/THÙNG", "GIÁ NPP KHU VỰC"]
+    if has_ck:
+        headers.append("CHIẾT KHẤU")
+    if has_ctkm:
+        headers.append("CTKM")
+    last_col_letter = get_column_letter(len(headers))
+
+    base_dir = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
+    for lp in ["logo.png", "2.png", os.path.join(base_dir, "logo.png"), os.path.join(base_dir, "2.png")]:
+        if os.path.exists(lp):
+            try:
+                xl_logo = XLImage(lp)
+                xl_logo.width = 88
+                xl_logo.height = 56
+                ws.add_image(xl_logo, "A1")
+                break
+            except Exception:
+                pass
+
+    f_hdr = Font(name="Times New Roman", size=11, bold=True)
+    f_title = Font(name="Times New Roman", size=15, bold=True)
+    f_sub = Font(name="Times New Roman", size=10, italic=True, bold=True)
+    f_th = Font(name="Times New Roman", size=10, bold=True, color="0F172A")
+    f_cell = Font(name="Times New Roman", size=10)
+    f_cell_b = Font(name="Times New Roman", size=10, bold=True)
+    f_red_b = Font(name="Times New Roman", size=10, bold=True, color="D92B2B")
+
+    ws.merge_cells(f"B1:{last_col_letter}1"); ws["B1"] = comp_name; ws["B1"].font = f_hdr; ws["B1"].alignment = Alignment(horizontal="center", vertical="center")
+    ws.merge_cells(f"B2:{last_col_letter}2"); ws["B2"] = comp_addr; ws["B2"].font = f_hdr; ws["B2"].alignment = Alignment(horizontal="center", vertical="center")
+    ws.merge_cells(f"B3:{last_col_letter}3"); ws["B3"] = comp_hotline; ws["B3"].font = f_hdr; ws["B3"].alignment = Alignment(horizontal="center", vertical="center")
+
+    ws.merge_cells(f"A4:{last_col_letter}4"); ws["A4"] = "BẢNG GIÁ"; ws["A4"].font = f_title; ws["A4"].alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[4].height = 24
+    eff_sub = f"(bảng giá có hiệu lực từ ngày {effective_date_str}{' đến khi có thay đổi' if until_changed else ''})"
+    ws.merge_cells(f"A5:{last_col_letter}5"); ws["A5"] = eff_sub; ws["A5"].font = f_sub; ws["A5"].alignment = Alignment(horizontal="center", vertical="center")
+
+    cur_row = 6
+    if customer_label or area_label:
+        parts_m = []
+        if customer_label: parts_m.append(f"Kính gửi: {customer_label}")
+        if area_label: parts_m.append(f"Khu vực: {area_label}")
+        ws.merge_cells(f"A{cur_row}:{last_col_letter}{cur_row}")
+        ws[f"A{cur_row}"] = " | ".join(parts_m)
+        ws[f"A{cur_row}"].font = f_cell_b
+        cur_row += 1
+
+    gray_side = Side(border_style="thin", color="CBD5E1")
+    grid_border = Border(left=gray_side, right=gray_side, top=gray_side, bottom=gray_side)
+    th_fill = PatternFill(start_color="EBF5F0", end_color="EBF5F0", fill_type="solid")
+
+    ws.row_dimensions[cur_row].height = 28
+    for c_i, h_text in enumerate(headers, start=1):
+        cell = ws.cell(row=cur_row, column=c_i, value=h_text)
+        cell.font = f_th
+        cell.fill = th_fill
+        cell.border = grid_border
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+
+    cur_row += 1
+    for idx_q, it in enumerate(items_data, start=1):
+        ws.row_dimensions[cur_row].height = 58
+        unit_disp = safe_str(it.get("quy_cach")) or safe_str(it.get("dvt")) or "Thùng"
+        vals = [idx_q, safe_str(it.get("ten_sp")), "", unit_disp, float(it.get("gia_npp", 0) or 0)]
+        if has_ck:
+            vals.append(safe_str(it.get("chiet_khau")) or "—")
+        if has_ctkm:
+            vals.append(safe_str(it.get("ctkm")) or "—")
+
+        for c_i, v_cell in enumerate(vals, start=1):
+            c = ws.cell(row=cur_row, column=c_i, value=v_cell)
+            c.border = grid_border
+            c.font = f_cell_b if c_i in [2, 5] else f_cell
+            if c_i == 1 or (c_i >= 4 and c_i != 5):
+                c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            elif c_i == 2:
+                c.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+            elif c_i == 5:
+                c.alignment = Alignment(horizontal="right", vertical="center")
+                c.number_format = "#,##0"
+
+        pil_im = get_local_product_pil_image(it.get("ma_sp", ""), size=(64, 64), radius=4)
+        if pil_im is not None:
+            im_buf = io.BytesIO()
+            pil_im.save(im_buf, format="PNG")
+            im_buf.seek(0)
+            xl_im = XLImage(im_buf)
+            xl_im.width = 62
+            xl_im.height = 62
+            ws.add_image(xl_im, f"C{cur_row}")
+
+        cur_row += 1
+
+    cur_row += 1
+    ws[f"A{cur_row}"] = "Quy trình"
+    ws[f"A{cur_row}"].font = f_red_b
+    ws.merge_cells(f"B{cur_row}:{last_col_letter}{cur_row}")
+    ws[f"B{cur_row}"] = flow_text
+    ws[f"B{cur_row}"].font = f_red_b
+    cur_row += 1
+
+    for t_line in [term1_text, term2_text]:
+        if safe_str(t_line):
+            ws.merge_cells(f"B{cur_row}:{last_col_letter}{cur_row}")
+            ws[f"B{cur_row}"] = t_line
+            ws[f"B{cur_row}"].font = f_cell_b
+            cur_row += 1
+
+    cur_row += 1
+    for b_line in [bank_line1, bank_line2, bank_line3]:
+        if safe_str(b_line):
+            ws.merge_cells(f"B{cur_row}:{last_col_letter}{cur_row}")
+            ws[f"B{cur_row}"] = b_line
+            ws[f"B{cur_row}"].font = f_cell
+            cur_row += 1
+
+    if safe_str(wishes_text):
+        cur_row += 1
+        ws.merge_cells(f"A{cur_row}:{last_col_letter}{cur_row}")
+        ws[f"A{cur_row}"] = wishes_text
+        ws[f"A{cur_row}"].font = Font(name="Times New Roman", size=12, bold=True, color="D92B2B")
+        ws[f"A{cur_row}"].alignment = Alignment(horizontal="center", vertical="center")
+        cur_row += 1
+
+    if show_signatures:
+        cur_row += 1
+        ws.merge_cells(f"A{cur_row}:B{cur_row}")
+        ws[f"A{cur_row}"] = "ĐẠI DIỆN CÔNG TY TNHH VIFEX"
+        ws[f"A{cur_row}"].font = f_cell_b
+        ws[f"A{cur_row}"].alignment = Alignment(horizontal="center")
+        ws.merge_cells(f"D{cur_row}:{last_col_letter}{cur_row}")
+        ws[f"D{cur_row}"] = "ĐẠI DIỆN NHÀ PHÂN PHỐI"
+        ws[f"D{cur_row}"].font = f_cell_b
+        ws[f"D{cur_row}"].alignment = Alignment(horizontal="center")
+
+    col_w_map = {1: 8, 2: 36, 3: 16, 4: 18, 5: 18, 6: 16, 7: 22}
+    for ci in range(1, len(headers) + 1):
+        ws.column_dimensions[get_column_letter(ci)].width = col_w_map.get(ci, 18)
+
+    ws.page_setup.orientation = ws.ORIENTATION_LANDSCAPE if "Ngang" in orientation else ws.ORIENTATION_PORTRAIT
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+
+    out_buf = io.BytesIO()
+    wb.save(out_buf)
+    return out_buf.getvalue()
 
 if nav == "🏠 Trang chủ":
     if don_hang_df.empty:
@@ -2601,6 +3041,208 @@ elif nav == "➕ Lên đơn":
             del st.session_state[next_id_key]
         st.session_state.order_form_version += 1
         st.session_state.just_created_order = (ma_don, tot); refresh(); st.rerun()
+
+elif nav == "📄 Báo giá":
+    banner("Xuất bảng báo giá", subtitle="Tạo nhanh bảng báo giá chuẩn VIFEX, xem trước trực tiếp và xuất PDF / Excel")
+
+    if "quote_row_ids" not in st.session_state:
+        st.session_state.quote_row_ids = [0]
+        st.session_state.quote_next_id = 1
+
+    q_row_ids = list(st.session_state.quote_row_ids)
+    if not q_row_ids:
+        q_row_ids = [st.session_state.quote_next_id]
+        st.session_state.quote_row_ids = q_row_ids
+        st.session_state.quote_next_id += 1
+
+    col_tt_sp = next((c for c in san_pham_df.columns if "trang_thai" in str(c).lower() or "trạng thái" in str(c).lower()), None)
+    if col_tt_sp:
+        active_sp_q = san_pham_df[~san_pham_df[col_tt_sp].astype(str).str.strip().str.lower().str.contains("ngừng|ngung|dừng|dung|khoá|khóa", na=False)]
+        if active_sp_q.empty:
+            active_sp_q = san_pham_df
+    else:
+        active_sp_q = san_pham_df
+
+    col_dm_q = next((c for c in san_pham_df.columns if "nhom" in str(c).lower() or "danh_muc" in str(c).lower()), None)
+    col_dvt_q = next((c for c in san_pham_df.columns if "don_vi" in str(c).lower() or "đơn vị" in str(c).lower() or "dvt" in str(c).lower()), None)
+    col_qc_q = next((c for c in san_pham_df.columns if "quy_cach" in str(c).lower() or "quy cách" in str(c).lower()), None)
+    dm_opts_q = sorted([str(x).strip() for x in active_sp_q[col_dm_q].dropna().unique() if str(x).strip()]) if col_dm_q else []
+
+    col_q_left, col_q_right = st.columns([1.35, 1.15], gap="medium")
+
+    quote_items_built = []
+    with col_q_left:
+        with st.container(border=True):
+            st.markdown("<div style='font-size:13px;font-weight:800;color:#15503F;margin-bottom:4px;'>1. THÔNG TIN CHUNG & KHÁCH HÀNG</div>", unsafe_allow_html=True)
+            qi1, qi2 = st.columns([1.4, 1.0])
+            npp_opts_q = ["Báo giá chung (Không ghi tên NPP)"] + khach_hang_df["Ten_NPP"].dropna().tolist()
+            sel_q_npp = qi1.selectbox("Khách hàng / Nhà phân phối", npp_opts_q, key="q_sel_npp")
+            default_kv = ""
+            if sel_q_npp != "Báo giá chung (Không ghi tên NPP)":
+                km_q = khach_hang_df[khach_hang_df["Ten_NPP"] == sel_q_npp]
+                if not km_q.empty and "Khu_vuc" in km_q.columns:
+                    default_kv = safe_str(km_q.iloc[0].get("Khu_vuc"))
+            q_area = qi2.text_input("Khu vực áp dụng", value=default_kv, placeholder="VD: Miền Bắc, Nam Định...", key=f"q_area_{sel_q_npp}")
+
+            qi3, qi4, qi5 = st.columns([1.0, 1.1, 1.1], vertical_alignment="center")
+            q_eff_date = qi3.date_input("Ngày hiệu lực", value=date.today(), key="q_eff_date")
+            with qi4:
+                st.write("")
+                q_until_changed = st.checkbox("Đến khi có thay đổi", value=True, key="q_until_chg")
+            q_orientation = qi5.selectbox("Khổ giấy xuất", ["A4 Dọc (Portrait)", "A4 Ngang (Landscape)"], key="q_orient")
+
+            with st.expander("🏢 Tùy chỉnh thông tin đầu trang & điều khoản cuối báo giá", expanded=False):
+                q_comp_name = st.text_input("Tên công ty", value="CÔNG TY TNHH VIFEX", key="q_comp_name")
+                q_comp_addr = st.text_input("Địa chỉ văn phòng", value="VPHN: IMPERIAL 5 VINHOME SMART CITY NAM TỪ LIÊM HÀ NỘI", key="q_comp_addr")
+                q_comp_hotline = st.text_input("Hotline", value="HOTLINE: 0983940890/0902322922", key="q_comp_hotline")
+                q_flow = st.text_input("Quy trình", value="NPP Lên đơn >>> Vifex Check kho >>> NPP Chuyển khoản >>> Vifex Giao hàng >>> Vifex Hỗ trợ NPP", key="q_flow")
+                q_term1 = st.text_input("Điều khoản 1", value="1  GIÁ ĐÃ BAO GỒM VAT VÀ CHI PHÍ VẬN CHUYỂN ĐẾN CHÀNH XE NPP CHỈ ĐỊNH", key="q_term1")
+                q_term2 = st.text_input("Điều khoản 2", value="2  THƯỞNG THÁNG 1% NPP ĐẠT 150TR, THƯỞNG QUÝ 1%", key="q_term2")
+                qb1, qb2, qb3 = st.columns([1.6, 1.2, 1.0])
+                q_bank1 = qb1.text_input("Số tài khoản", value="STK  VIETINBANK 116003017106 CN NAM THĂNG LONG", key="q_bank1")
+                q_bank2 = qb2.text_input("Chủ tài khoản", value="CÔNG TY TNHH VIFEX", key="q_bank2")
+                q_bank3 = qb3.text_input("Mã số doanh nghiệp", value="MSDN 0111122490", key="q_bank3")
+                q_wishes = st.text_input("Lời chúc cuối trang", value="CHÚC QUÝ KHÁCH NPP KINH DOANH THÀNH CÔNG !", key="q_wishes")
+                q_show_sig = st.checkbox("Hiển thị mục chữ ký 2 bên ở cuối báo giá", value=False, key="q_show_sig")
+
+        with st.container(border=True):
+            qt1, qt2, qt3, qt4 = st.columns([1.3, 1.25, 1.15, 0.85], vertical_alignment="center")
+            qt1.markdown("<div style='font-size:13px;font-weight:800;color:#15503F;'>2. SẢN PHẨM BÁO GIÁ</div>", unsafe_allow_html=True)
+            sel_q_dm = qt2.selectbox("Danh mục", ["Tất cả danh mục"] + dm_opts_q, key="q_filter_dm", label_visibility="collapsed")
+            q_sp_search = qt3.text_input("Tìm SP", "", placeholder="🔍 Tìm mã / tên...", key="q_search_sp", label_visibility="collapsed")
+            if qt4.button("➕ Thêm SP", key="q_btn_add_top", use_container_width=True):
+                nid = st.session_state.quote_next_id
+                st.session_state.quote_row_ids.append(nid)
+                st.session_state.quote_next_id = nid + 1
+                st.rerun()
+
+            f_sp_q_df = active_sp_q.copy()
+            if col_dm_q and sel_q_dm != "Tất cả danh mục":
+                sub_dm_q = f_sp_q_df[f_sp_q_df[col_dm_q].astype(str).str.strip() == sel_q_dm]
+                if not sub_dm_q.empty:
+                    f_sp_q_df = sub_dm_q
+            if q_sp_search.strip():
+                kw_q = q_sp_search.strip().lower()
+                m_q = f_sp_q_df["Ten_SP"].astype(str).str.lower().str.contains(kw_q, na=False)
+                if "Ma_SP" in f_sp_q_df.columns:
+                    m_q = m_q | f_sp_q_df["Ma_SP"].astype(str).str.lower().str.contains(kw_q, na=False)
+                sub_kw = f_sp_q_df[m_q]
+                if not sub_kw.empty:
+                    f_sp_q_df = sub_kw
+
+            all_q_sp_list = active_sp_q["Ten_SP"].dropna().tolist()
+            filt_q_sp_list = f_sp_q_df["Ten_SP"].dropna().tolist() or all_q_sp_list
+
+            chosen_q_set = set()
+            has_q_filter = (sel_q_dm != "Tất cả danh mục") or bool(q_sp_search.strip())
+
+            for idx_qr, qrid in enumerate(q_row_ids):
+                with st.container(border=True):
+                    q_sp_key = f"q_sp_{qrid}"
+                    prev_q_sp = st.session_state.get(q_sp_key)
+                    avail_q_filt = [s for s in filt_q_sp_list if s not in chosen_q_set]
+                    avail_q_all = [s for s in all_q_sp_list if s not in chosen_q_set]
+
+                    if prev_q_sp and prev_q_sp in all_q_sp_list and prev_q_sp not in chosen_q_set:
+                        if prev_q_sp in avail_q_filt:
+                            q_opts_row = avail_q_filt
+                        elif has_q_filter:
+                            q_opts_row = [prev_q_sp] + avail_q_filt
+                        else:
+                            q_opts_row = [prev_q_sp] + avail_q_all
+                    else:
+                        q_opts_row = avail_q_filt if avail_q_filt else (avail_q_all if avail_q_all else list(filt_q_sp_list))
+                        if prev_q_sp and prev_q_sp in chosen_q_set:
+                            st.session_state[q_sp_key] = q_opts_row[0] if q_opts_row else None
+                        elif not prev_q_sp and q_opts_row:
+                            st.session_state[q_sp_key] = q_opts_row[0]
+
+                    qr_top1, qr_top2 = st.columns([5.2, 0.6], vertical_alignment="center")
+                    ten_sp_q = qr_top1.selectbox(f"SP #{idx_qr + 1}", q_opts_row, key=q_sp_key, label_visibility="collapsed")
+                    if ten_sp_q:
+                        chosen_q_set.add(ten_sp_q)
+                    if qr_top2.button("🗑️", key=f"q_del_{qrid}", disabled=(len(q_row_ids) <= 1), use_container_width=True):
+                        st.session_state.quote_row_ids = [x for x in q_row_ids if x != qrid]
+                        st.rerun()
+
+                    sp_r_q = san_pham_df[san_pham_df["Ten_SP"] == ten_sp_q]
+                    sp_i_q = sp_r_q.iloc[0] if not sp_r_q.empty else {}
+                    ma_sp_q = safe_str(sp_i_q.get("Ma_SP"))
+                    auto_price_q = lookup_gia(ma_sp_q, q_eff_date, lich_su_gia_df) if ma_sp_q else 0.0
+                    dvt_q = safe_str(sp_i_q.get(col_dvt_q)) if col_dvt_q else "Thùng"
+                    qc_q = safe_str(sp_i_q.get(col_qc_q)) if col_qc_q else dvt_q
+
+                    img_uri_q = get_local_product_image_data_uri(ma_sp_q)
+                    thumb_q = f'<img src="{img_uri_q}" onerror="this.outerHTML=String.fromCodePoint(128230);" />' if img_uri_q else "📦"
+
+                    qc1, qc2, qc3, qc4, qc5 = st.columns([0.85, 1.15, 1.35, 1.0, 1.35], vertical_alignment="center")
+                    qc1.markdown(
+                        f'<div class="sp-thumb" style="width:44px;height:44px;min-width:44px;margin-top:14px;">{thumb_q}</div>',
+                        unsafe_allow_html=True
+                    )
+                    unit_in = qc2.text_input("Đơn vị/Thùng", value=qc_q or dvt_q or "Thùng", key=f"q_unit_{qrid}_{ma_sp_q}")
+                    price_in = qc3.number_input("Giá NPP (đ)", min_value=0, value=int(round(auto_price_q)), step=5000, key=f"q_price_{qrid}_{ma_sp_q}")
+                    ck_in = qc4.text_input("Chiết khấu", value="", placeholder="VD: 5% / 20k", key=f"q_ck_{qrid}")
+                    ctkm_in = qc5.text_input("CTKM / Ghi chú", value="", placeholder="VD: Mua 10 tặng 1", key=f"q_ctkm_{qrid}")
+
+                    quote_items_built.append({
+                        "ma_sp": ma_sp_q,
+                        "ten_sp": ten_sp_q,
+                        "quy_cach": unit_in,
+                        "dvt": dvt_q,
+                        "gia_npp": price_in,
+                        "chiet_khau": ck_in,
+                        "ctkm": ctkm_in,
+                    })
+
+            if st.button("➕ Thêm dòng sản phẩm báo giá", key="q_btn_add_bot", use_container_width=True):
+                nid = st.session_state.quote_next_id
+                st.session_state.quote_row_ids.append(nid)
+                st.session_state.quote_next_id = nid + 1
+                st.rerun()
+
+    with col_q_right:
+        cust_lbl = "" if sel_q_npp == "Báo giá chung (Không ghi tên NPP)" else sel_q_npp
+        eff_str = q_eff_date.strftime("%d/%m/%Y")
+
+        with st.container(border=True):
+            ex1, ex2, ex3 = st.columns([1.4, 1.0, 1.0], vertical_alignment="center")
+            ex1.markdown(f"<div style='font-size:13px;font-weight:800;color:#15503F;'>👁️ XEM TRƯỚC ({q_orientation.split()[0]})</div>", unsafe_allow_html=True)
+            pdf_bytes = generate_quotation_pdf_bytes(
+                q_comp_name, q_comp_addr, q_comp_hotline, eff_str, q_until_changed,
+                cust_lbl, q_area, quote_items_built, q_orientation,
+                q_flow, q_term1, q_term2, q_bank1, q_bank2, q_bank3, q_wishes, q_show_sig
+            )
+            xlsx_bytes = generate_quotation_excel_bytes(
+                q_comp_name, q_comp_addr, q_comp_hotline, eff_str, q_until_changed,
+                cust_lbl, q_area, quote_items_built, q_orientation,
+                q_flow, q_term1, q_term2, q_bank1, q_bank2, q_bank3, q_wishes, q_show_sig
+            )
+            ex2.download_button(
+                "📄 Xuất PDF",
+                data=pdf_bytes,
+                file_name=f"VIFEX_BaoGia_{q_eff_date.strftime('%Y%m%d')}.pdf",
+                mime="application/pdf",
+                key="dl_quote_pdf",
+                type="primary",
+                use_container_width=True
+            )
+            ex3.download_button(
+                "📊 Xuất Excel",
+                data=xlsx_bytes,
+                file_name=f"VIFEX_BaoGia_{q_eff_date.strftime('%Y%m%d')}.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                key="dl_quote_xlsx",
+                use_container_width=True
+            )
+
+            preview_html = build_quotation_html(
+                q_comp_name, q_comp_addr, q_comp_hotline, eff_str, q_until_changed,
+                cust_lbl, q_area, quote_items_built, q_orientation,
+                q_flow, q_term1, q_term2, q_bank1, q_bank2, q_bank3, q_wishes, q_show_sig
+            )
+            st.markdown(preview_html, unsafe_allow_html=True)
+
 
 elif nav == "💰 Lương Sale":
     banner("Doanh số & Lương Sale")
