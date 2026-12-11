@@ -2383,16 +2383,28 @@ elif nav == "➕ Lên đơn":
             all_active_ten_sp_list = active_sp["Ten_SP"].dropna().tolist()
             filtered_ten_sp_list = filtered_sp_df["Ten_SP"].dropna().tolist() or all_active_ten_sp_list
 
+            # Theo dõi các sản phẩm đã chọn ở những dòng trước đó để ẩn khỏi dropdown của các dòng tiếp theo
+            chosen_so_far = set()
             for idx_pos, rid in enumerate(row_ids):
                 with st.container(border=True):
-                    row_sp_options = list(filtered_ten_sp_list)
                     sp_key = f"sp_{v}_{rid}"
+                    # Loại bỏ các sản phẩm đã được chọn ở các dòng trên
+                    avail_filtered = [sp for sp in filtered_ten_sp_list if sp not in chosen_so_far]
+                    avail_all = [sp for sp in all_active_ten_sp_list if sp not in chosen_so_far]
+                    row_sp_options = avail_filtered if avail_filtered else (avail_all if avail_all else list(filtered_ten_sp_list))
+
                     prev_sp = st.session_state.get(sp_key)
-                    if prev_sp and prev_sp not in row_sp_options:
-                        if sel_order_dm != "Tất cả danh mục" or sp_search_q.strip():
+                    if prev_sp:
+                        if prev_sp in chosen_so_far:
+                            # Nếu dòng hiện tại bị trùng với dòng trên, tự động đổi sang sản phẩm chưa chọn đầu tiên
                             st.session_state[sp_key] = row_sp_options[0] if row_sp_options else None
-                        elif prev_sp in all_active_ten_sp_list:
-                            row_sp_options = [prev_sp] + row_sp_options
+                        elif prev_sp not in row_sp_options:
+                            if sel_order_dm != "Tất cả danh mục" or sp_search_q.strip():
+                                st.session_state[sp_key] = row_sp_options[0] if row_sp_options else None
+                            elif prev_sp in avail_all:
+                                row_sp_options = [prev_sp] + row_sp_options
+                    elif row_sp_options:
+                        st.session_state[sp_key] = row_sp_options[0]
 
                     # Hàng trên cùng của thẻ dòng SP: Chọn sản phẩm + Nút xóa trực tiếp dòng đó
                     r_top_sp, r_top_del = st.columns([5.2, 0.55], vertical_alignment="center")
@@ -2402,6 +2414,8 @@ elif nav == "➕ Lên đơn":
                         key=sp_key,
                         label_visibility="collapsed"
                     )
+                    if ten_sp:
+                        chosen_so_far.add(ten_sp)
                     if r_top_del.button("🗑️", key=f"del_row_{v}_{rid}", help="Xóa dòng sản phẩm này", disabled=(len(row_ids) <= 1), use_container_width=True):
                         st.session_state[rows_state_key] = [x for x in row_ids if x != rid]
                         st.session_state.order_items_count = len(st.session_state[rows_state_key])
