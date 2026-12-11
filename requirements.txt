@@ -5,3 +5,5 @@ pandas
 Pillow
 requests
 google-api-python-client
+reportlab
+openpyxl
