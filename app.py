@@ -1825,60 +1825,60 @@ def build_quotation_html(
     flow_text="", term1_text="", term2_text="", bank_line1="", bank_line2="", bank_line3="",
     wishes_text="", show_signatures=False
 ):
+    import html as html_lib
     logo_b64 = get_logo_base64()
-    logo_html = f'<img src="data:image/png;base64,{logo_b64}" style="height:64px;object-fit:contain;" />' if logo_b64 else '<div style="font-weight:900;font-size:24px;color:#15503F;">VIFEX</div>'
-    eff_sub = f"(bảng giá có hiệu lực từ ngày {effective_date_str}{' đến khi có thay đổi' if until_changed else ''})"
-
-    has_ck = any(safe_str(it.get("chiet_khau")) not in ["", "0", "0%", "0đ"] for it in items_data)
-    has_ctkm = any(safe_str(it.get("ctkm")) not in ["", "-"] for it in items_data)
-
-    headers = ["STT", "SẢN PHẨM", "HÌNH ẢNH", "ĐƠN VỊ/<br/>THÙNG", "GIÁ NPP<br/>KHU VỰC"]
+    if logo_b64:
+        logo_html = f'<img src="data:image/png;base64,{logo_b64}" style="height:64px;object-fit:contain;" />'
+    else:
+        logo_html = '<div style="font-weight:900;font-size:24px;color:#15503F;">VIFEX</div>'
+    chg_txt = ' đến khi có thay đổi' if until_changed else ''
+    eff_sub = f'(bảng giá có hiệu lực từ ngày {html_lib.escape(str(effective_date_str))}{chg_txt})'
+    has_ck = any(safe_str(it.get('chiet_khau')) not in ['', '0', '0%', '0đ'] for it in items_data)
+    has_ctkm = any(safe_str(it.get('ctkm')) not in ['', '-'] for it in items_data)
+    headers = ['STT', 'SẢN PHẨM', 'HÌNH ẢNH', 'ĐƠN VỊ/<br/>THÙNG', 'GIÁ NPP<br/>KHU VỰC']
     if has_ck:
-        headers.append("CHIẾT<br/>KHẤU")
+        headers.append('CHIẾT<br/>KHẤU')
     if has_ctkm:
-        headers.append("CTKM")
-
-    th_html = "".join(
+        headers.append('CTKM')
+    th_html = ''.join(
         f'<th style="background:#EBF5F0;color:#0F172A;font-weight:800;font-size:11.5px;padding:8px 6px;border:1px solid #CBD5E1;text-align:center;">{h}</th>'
         for h in headers
     )
-
     rows_html = []
     for idx_q, it in enumerate(items_data, start=1):
-        img_uri = get_local_product_image_data_uri(it.get("ma_sp", ""))
-        if not img_uri and it.get("img_url"):
-            img_uri = it["img_url"]
-        img_cell = (
-            f'<img src="{img_uri}" style="width:66px;height:66px;object-fit:contain;border-radius:6px;" />'
-            if img_uri else '<span style="color:#94A3B8;font-size:11px;">—</span>'
-        )
-        unit_disp = safe_str(it.get("quy_cach")) or safe_str(it.get("dvt")) or "Thùng"
-        price_disp = f"{float(it.get('gia_npp', 0) or 0):,.0f}".replace(",", ".")
+        img_uri = get_local_product_image_data_uri(it.get('ma_sp', ''))
+        if not img_uri and it.get('img_url'):
+            img_uri = it['img_url']
+        if img_uri:
+            img_cell = f'<img src="{img_uri}" style="width:66px;height:66px;object-fit:contain;border-radius:6px;" />'
+        else:
+            img_cell = '<span style="color:#94A3B8;font-size:11px;">—</span>'
+        unit_disp = html_lib.escape(safe_str(it.get('quy_cach')) or safe_str(it.get('dvt')) or 'Thùng')
+        price_disp = f"{float(it.get('gia_npp', 0) or 0):,.0f}".replace(',', '.')
+        sp_esc = html_lib.escape(safe_str(it.get('ten_sp')))
         cells = [
             f'<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;font-size:12px;">{idx_q}</td>',
-            f'<td style="border:1px solid #CBD5E1;padding:6px 8px;text-align:left;font-size:12px;font-weight:600;color:#0F172A;">{safe_str(it.get("ten_sp"))}</td>',
+            f'<td style="border:1px solid #CBD5E1;padding:6px 8px;text-align:left;font-size:12px;font-weight:600;color:#0F172A;">{sp_esc}</td>',
             f'<td style="border:1px solid #CBD5E1;padding:5px;text-align:center;">{img_cell}</td>',
             f'<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;font-size:12px;">{unit_disp}</td>',
             f'<td style="border:1px solid #CBD5E1;padding:6px 8px;text-align:right;font-size:12.5px;font-weight:700;color:#0F172A;">{price_disp}</td>',
         ]
         if has_ck:
-            ck_txt = safe_str(it.get("chiet_khau")) or "—"
+            ck_txt = html_lib.escape(safe_str(it.get('chiet_khau')) or '—')
             cells.append(f'<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;font-size:11.5px;color:#D92B2B;font-weight:600;">{ck_txt}</td>')
         if has_ctkm:
-            ctkm_txt = safe_str(it.get("ctkm")) or "—"
+            ctkm_txt = html_lib.escape(safe_str(it.get('ctkm')) or '—')
             cells.append(f'<td style="border:1px solid #CBD5E1;padding:6px;text-align:center;font-size:11.5px;color:#15503F;font-weight:600;">{ctkm_txt}</td>')
-        rows_html.append("<tr>" + "".join(cells) + "</tr>")
-
-    cust_meta = ""
+        rows_html.append('<tr>' + ''.join(cells) + '</tr>')
+    cust_meta = ''
     if customer_label or area_label:
         parts_m = []
         if customer_label:
-            parts_m.append(f"Kính gửi: <b>{customer_label}</b>")
+            parts_m.append(f'Kính gửi: <b>{html_lib.escape(str(customer_label))}</b>')
         if area_label:
-            parts_m.append(f"Khu vực: <b>{area_label}</b>")
-        cust_meta = f'<div style="font-size:12px;color:#334155;margin:4px 0 8px 0;text-align:left;">{" &nbsp;|&nbsp; ".join(parts_m)}</div>'
-
-    sig_html = ""
+            parts_m.append(f'Khu vực: <b>{html_lib.escape(str(area_label))}</b>')
+        cust_meta = '<div style="font-size:12px;color:#334155;margin:4px 0 8px 0;text-align:left;">' + ' &nbsp;|&nbsp; '.join(parts_m) + '</div>'
+    sig_html = ''
     if show_signatures:
         sig_html = (
             '<div style="display:flex;justify-content:space-between;margin-top:18px;padding:0 28px;font-size:12px;text-align:center;">'
@@ -1886,48 +1886,47 @@ def build_quotation_html(
             '<div><b>ĐẠI DIỆN NHÀ PHÂN PHỐI</b><br/><span style="font-size:11px;color:#64748B;">(Ký và ghi rõ họ tên)</span></div>'
             '</div>'
         )
-
-    max_w = "920px" if "Ngang" in orientation else "740px"
-    html = f"""
-    <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:18px 20px;max-width:{max_w};margin:0 auto;font-family:'Times New Roman', serif;color:#0F172A;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;">
-            <div style="flex:0 0 110px;text-align:left;">{logo_html}</div>
-            <div style="flex:1;text-align:center;line-height:1.4;">
-                <div style="font-size:15px;font-weight:800;">{comp_name}</div>
-                <div style="font-size:12px;font-weight:700;">{comp_addr}</div>
-                <div style="font-size:12px;font-weight:700;">{comp_hotline}</div>
-            </div>
-            <div style="flex:0 0 40px;"></div>
-        </div>
-        <div style="text-align:center;margin:8px 0 6px 0;">
-            <div style="font-size:20px;font-weight:800;letter-spacing:0.5px;">BẢNG GIÁ</div>
-            <div style="font-size:12px;font-style:italic;font-weight:700;">{eff_sub}</div>
-        </div>
-        {cust_meta}
-        <table style="width:100%;border-collapse:collapse;margin-top:4px;">
-            <thead><tr>{th_html}</tr></thead>
-            <tbody>{"".join(rows_html)}</tbody>
-        </table>
-        <div style="margin-top:12px;font-size:11.5px;line-height:1.55;">
-            <div style="color:#D92B2B;font-weight:800;">Quy trình &nbsp;&nbsp; {flow_text}</div>
-            <div style="margin-left:54px;font-weight:700;color:#0F172A;">
-                <div>{term1_text}</div>
-                <div>{term2_text}</div>
-            </div>
-            <div style="margin-left:68px;margin-top:8px;color:#0F172A;">
-                <div>{bank_line1}</div>
-                <div>{bank_line2}</div>
-                <div>{bank_line3}</div>
-            </div>
-            <div style="text-align:center;color:#D92B2B;font-weight:800;font-size:13.5px;margin-top:12px;">
-                {wishes_text}
-            </div>
-        </div>
-        {sig_html}
-    </div>
-    """
-    return html
-
+    max_w = '920px' if 'Ngang' in orientation else '740px'
+    body_rows = ''.join(rows_html)
+    out_html = (
+        f'<div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:18px 20px;max-width:{max_w};margin:0 auto;font-family:\'Times New Roman\', serif;color:#0F172A;">'
+        f'<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;">'
+        f'<div style="flex:0 0 110px;text-align:left;">{logo_html}</div>'
+        f'<div style="flex:1;text-align:center;line-height:1.4;">'
+        f'<div style="font-size:15px;font-weight:800;">{html_lib.escape(str(comp_name))}</div>'
+        f'<div style="font-size:12px;font-weight:700;">{html_lib.escape(str(comp_addr))}</div>'
+        f'<div style="font-size:12px;font-weight:700;">{html_lib.escape(str(comp_hotline))}</div>'
+        f'</div>'
+        f'<div style="flex:0 0 40px;"></div>'
+        f'</div>'
+        f'<div style="text-align:center;margin:8px 0 6px 0;">'
+        f'<div style="font-size:20px;font-weight:800;letter-spacing:0.5px;">BẢNG GIÁ</div>'
+        f'<div style="font-size:12px;font-style:italic;font-weight:700;">{eff_sub}</div>'
+        f'</div>'
+        f'{cust_meta}'
+        f'<table style="width:100%;border-collapse:collapse;margin-top:4px;">'
+        f'<thead><tr>{th_html}</tr></thead>'
+        f'<tbody>{body_rows}</tbody>'
+        f'</table>'
+        f'<div style="margin-top:12px;font-size:11.5px;line-height:1.55;">'
+        f'<div style="color:#D92B2B;font-weight:800;">Quy trình &nbsp;&nbsp; {html_lib.escape(str(flow_text))}</div>'
+        f'<div style="margin-left:54px;font-weight:700;color:#0F172A;">'
+        f'<div>{html_lib.escape(str(term1_text))}</div>'
+        f'<div>{html_lib.escape(str(term2_text))}</div>'
+        f'</div>'
+        f'<div style="margin-left:68px;margin-top:8px;color:#0F172A;">'
+        f'<div>{html_lib.escape(str(bank_line1))}</div>'
+        f'<div>{html_lib.escape(str(bank_line2))}</div>'
+        f'<div>{html_lib.escape(str(bank_line3))}</div>'
+        f'</div>'
+        f'<div style="text-align:center;color:#D92B2B;font-weight:800;font-size:13.5px;margin-top:12px;">'
+        f'{html_lib.escape(str(wishes_text))}'
+        f'</div>'
+        f'</div>'
+        f'{sig_html}'
+        f'</div>'
+    )
+    return out_html
 def generate_quotation_pdf_bytes(
     comp_name, comp_addr, comp_hotline, effective_date_str, until_changed,
     customer_label, area_label, items_data, orientation="A4 Dọc (Portrait)",
