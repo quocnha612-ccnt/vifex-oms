@@ -3457,35 +3457,58 @@ elif nav in ["Báo giá", "📄 Báo giá"]:
         eff_str = q_eff_date.strftime("%d/%m/%Y")
 
         with st.container(border=True):
-            ex1, ex2, ex3 = st.columns([1.4, 1.0, 1.0], vertical_alignment="center")
-            ex1.markdown(f"<div style='font-size:13px;font-weight:800;color:#15503F;'>👁️ XEM TRƯỚC ({q_orientation.split()[0]})</div>", unsafe_allow_html=True)
-            quote_pil_img = _render_quotation_pil_page(
+            preview_html = build_quotation_html(
                 q_comp_name, q_comp_addr, q_comp_hotline, eff_str, q_until_changed,
                 cust_lbl, q_area, quote_items_built, q_orientation,
                 q_flow, q_term1, q_term2, q_bank1, q_bank2, q_bank3, q_wishes, q_show_sig
             )
-            _pdf_buf = io.BytesIO()
-            quote_pil_img.save(_pdf_buf, format="PDF", resolution=200.0)
-            pdf_bytes = _pdf_buf.getvalue()
-
-            _png_buf = io.BytesIO()
-            quote_pil_img.save(_png_buf, format="PNG")
-            preview_png_bytes = _png_buf.getvalue()
-
             xlsx_bytes = generate_quotation_excel_bytes(
                 q_comp_name, q_comp_addr, q_comp_hotline, eff_str, q_until_changed,
                 cust_lbl, q_area, quote_items_built, q_orientation,
                 q_flow, q_term1, q_term2, q_bank1, q_bank2, q_bank3, q_wishes, q_show_sig
             )
-            ex2.download_button(
-                "📄 Xuất PDF",
-                data=pdf_bytes,
-                file_name=f"VIFEX_BaoGia_{q_eff_date.strftime('%Y%m%d')}.pdf",
-                mime="application/pdf",
-                key="dl_quote_pdf",
-                type="primary",
-                use_container_width=True
+
+            ex1, ex2, ex3 = st.columns([1.25, 1.15, 0.95], vertical_alignment="center")
+            ex1.markdown(f"<div style='font-size:13px;font-weight:800;color:#15503F;'>👁️ XEM TRƯỚC ({q_orientation.split()[0]})</div>", unsafe_allow_html=True)
+
+            # Nút xuất PDF trực tiếp từ chính HTML Times New Roman (vector sắc nét, giống 100% bản xem trước)
+            page_orient_css = "landscape" if "Ngang" in q_orientation else "portrait"
+            print_doc_title = f"VIFEX_BaoGia_{q_eff_date.strftime('%Y%m%d')}"
+            full_print_html = (
+                f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>{print_doc_title}</title>"
+                f"<style>"
+                f"@page {{ size: A4 {page_orient_css}; margin: 12mm; }}"
+                f"body {{ margin: 0; padding: 0; background: #FFFFFF; font-family: 'Times New Roman', Times, serif; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }}"
+                f"div[style*='border-radius:10px'] {{ border: none !important; padding: 0 !important; max-width: 100% !important; }}"
+                f"table {{ page-break-inside: auto; }} tr {{ page-break-inside: avoid; page-break-after: auto; }}"
+                f"</style></head><body>{preview_html}</body></html>"
             )
+            b64_print_html = base64.b64encode(full_print_html.encode("utf-8")).decode("ascii")
+            with ex2:
+                st.components.v1.html(
+                    f"""
+                    <button id="btnPrintQuote" style="
+                        width: 100%; height: 36px; background: #15503F; color: #FFFFFF;
+                        border: 1px solid #15503F; border-radius: 8px; font-weight: 600;
+                        font-size: 13px; cursor: pointer; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                        display: flex; align-items: center; justify-content: center; gap: 6px;
+                    ">📄 Xuất PDF</button>
+                    <script>
+                    document.getElementById('btnPrintQuote').addEventListener('click', function() {{
+                        var raw = decodeURIComponent(escape(window.atob('{b64_print_html}')));
+                        var w = window.open('', '_blank', 'width=960,height=1100');
+                        if (!w) {{ alert('Vui lòng cho phép mở cửa sổ bật lên (pop-up) để xuất PDF.'); return; }}
+                        w.document.open();
+                        w.document.write(raw);
+                        w.document.close();
+                        w.focus();
+                        setTimeout(function() {{ w.print(); }}, 350);
+                    }});
+                    </script>
+                    """,
+                    height=40
+                )
+
             ex3.download_button(
                 "📊 Xuất Excel",
                 data=xlsx_bytes,
@@ -3495,7 +3518,7 @@ elif nav in ["Báo giá", "📄 Báo giá"]:
                 use_container_width=True
             )
 
-            st.image(preview_png_bytes, use_container_width=True)
+            st.markdown(preview_html, unsafe_allow_html=True)
 
 
 elif nav in ["Lương Sale", "💰 Lương Sale"]:
