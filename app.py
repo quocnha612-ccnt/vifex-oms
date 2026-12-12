@@ -1959,83 +1959,188 @@ def build_quotation_html(
         f'</div>'
     )
     return out_html
+@st.cache_resource
+def get_quotation_font(size, bold=False, italic=False):
+    """Tìm font có chân (Serif giống Times New Roman) hỗ trợ tiếng Việt đầy đủ (Regular/Bold/Italic)."""
+    base_dir = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
+    if bold and italic:
+        names = [
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-BoldItalic.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSerif-BoldItalic.ttf",
+            "/usr/share/fonts/truetype/freefont/FreeSerifBoldItalic.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif-BoldItalic.ttf",
+            "C:/Windows/Fonts/timesbi.ttf",
+        ]
+    elif bold:
+        names = [
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSerif-Bold.ttf",
+            "/usr/share/fonts/truetype/freefont/FreeSerifBold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+            "C:/Windows/Fonts/timesbd.ttf",
+        ]
+    elif italic:
+        names = [
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSerif-Italic.ttf",
+            "/usr/share/fonts/truetype/freefont/FreeSerifItalic.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf",
+            "C:/Windows/Fonts/timesi.ttf",
+        ]
+    else:
+        names = [
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSerif-Regular.ttf",
+            "/usr/share/fonts/truetype/freefont/FreeSerif.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+            "C:/Windows/Fonts/times.ttf",
+        ]
+    for p in names:
+        if os.path.exists(p):
+            try:
+                return ImageFont.truetype(p, size), True
+            except Exception:
+                pass
+    # Fallback sang NotoSans.ttf đi kèm dự án
+    for p in [os.path.join(base_dir, "fonts", "NotoSans.ttf"), "NotoSans.ttf"]:
+        if os.path.exists(p):
+            return ImageFont.truetype(p, size), False
+    return ImageFont.load_default(), False
+
+def _wrap_text_lines(d, text, font, max_width):
+    lines, curr = [], ""
+    for w in str(text or "").split(" "):
+        if not w:
+            continue
+        test = (curr + " " + w).strip()
+        if (d.textbbox((0, 0), test, font=font)[2] - d.textbbox((0, 0), test, font=font)[0]) <= max_width:
+            curr = test
+        else:
+            if curr:
+                lines.append(curr)
+            curr = w
+    if curr:
+        lines.append(curr)
+    return lines or [""]
+
+def _measure_lines_height(d, lines, font, line_spacing=6):
+    if not lines:
+        return 0
+    total_h = 0
+    for idx_l, l in enumerate(lines):
+        bb = d.textbbox((0, 0), l or "A", font=font)
+        total_h += (bb[3] - bb[1])
+        if idx_l < len(lines) - 1:
+            total_h += line_spacing
+    return total_h
+
+def _draw_text_styled(d, pos, text, font, fill, fake_bold=False):
+    x, y = pos
+    d.text((x, y), text, font=font, fill=fill)
+    if fake_bold:
+        d.text((x + 0.8, y), text, font=font, fill=fill)
+        d.text((x, y + 0.4), text, font=font, fill=fill)
+
 def _render_quotation_pil_page(
     comp_name, comp_addr, comp_hotline, effective_date_str, until_changed,
     customer_label, area_label, items_data, orientation,
     flow_text, term1_text, term2_text, bank_line1, bank_line2, bank_line3,
     wishes_text, show_signatures
 ):
+    """Dựng 1 nguồn ảnh A4 200 DPI duy nhất cho cả Xem trước và Xuất PDF -> đảm bảo giống nhau tuyệt đối."""
     is_landscape = "Ngang" in orientation
-    W, H = (1754, 1240) if is_landscape else (1240, 1754)
-    pad_x = 56
+    # Khổ A4 chuẩn 200 DPI: Dọc 1654x2339 px, Ngang 2339x1654 px
+    W, H = (2339, 1654) if is_landscape else (1654, 2339)
+    pad_x = 76
     inner_w = W - pad_x * 2
 
-    f_comp = get_font(23)
-    f_addr = get_font(17)
-    f_title = get_font(30)
-    f_sub = get_font(17)
-    f_th = get_font(17)
-    f_cell = get_font(17)
-    f_price = get_font(18)
-    f_flow = get_font(17)
-    f_term = get_font(17)
-    f_bank = get_font(17)
-    f_wish = get_font(21)
+    f_comp, has_b_comp = get_quotation_font(31, bold=True)
+    f_addr, has_b_addr = get_quotation_font(23, bold=True)
+    f_title, has_b_title = get_quotation_font(42, bold=True)
+    f_sub, has_bi_sub = get_quotation_font(23, bold=True, italic=True)
+    f_th, has_b_th = get_quotation_font(22, bold=True)
+    f_cell_b, has_b_cell = get_quotation_font(22, bold=True)
+    f_cell, _ = get_quotation_font(22, bold=False)
+    f_price, has_b_price = get_quotation_font(23, bold=True)
+    f_flow, has_b_flow = get_quotation_font(22, bold=True)
+    f_term, has_b_term = get_quotation_font(22, bold=True)
+    f_bank, _ = get_quotation_font(22, bold=False)
+    f_wish, has_b_wish = get_quotation_font(28, bold=True)
 
     has_ck = any(safe_str(it.get("chiet_khau")) not in ["", "0", "0%", "0đ"] for it in items_data)
     has_ctkm = any(safe_str(it.get("ctkm")) not in ["", "-"] for it in items_data)
 
     col_defs = [
         ("STT", int(inner_w * 0.07), "center"),
-        ("SẢN PHẨM", int(inner_w * 0.31), "left"),
-        ("HÌNH ẢNH", int(inner_w * 0.16), "center"),
-        ("ĐƠN VỊ/THÙNG", int(inner_w * 0.14), "center"),
-        ("GIÁ NPP KHU VỰC", int(inner_w * 0.16), "right"),
+        ("SẢN PHẨM", int(inner_w * 0.35), "left"),
+        ("HÌNH ẢNH", int(inner_w * 0.18), "center"),
+        ("ĐƠN VỊ/THÙNG", int(inner_w * 0.18), "center"),
+        ("GIÁ NPP KHU VỰC", int(inner_w * 0.22), "right"),
     ]
-    if has_ck:
-        col_defs.append(("CHIẾT KHẤU", int(inner_w * 0.08), "center"))
-    if has_ctkm:
-        col_defs.append(("CTKM", int(inner_w * 0.14), "center"))
+    if has_ck and has_ctkm:
+        col_defs = [
+            ("STT", int(inner_w * 0.06), "center"),
+            ("SẢN PHẨM", int(inner_w * 0.28), "left"),
+            ("HÌNH ẢNH", int(inner_w * 0.16), "center"),
+            ("ĐƠN VỊ/THÙNG", int(inner_w * 0.13), "center"),
+            ("GIÁ NPP KHU VỰC", int(inner_w * 0.15), "right"),
+            ("CHIẾT KHẤU", int(inner_w * 0.10), "center"),
+            ("CTKM", int(inner_w * 0.12), "center"),
+        ]
+    elif has_ck:
+        col_defs = [
+            ("STT", int(inner_w * 0.06), "center"),
+            ("SẢN PHẨM", int(inner_w * 0.31), "left"),
+            ("HÌNH ẢNH", int(inner_w * 0.17), "center"),
+            ("ĐƠN VỊ/THÙNG", int(inner_w * 0.15), "center"),
+            ("GIÁ NPP KHU VỰC", int(inner_w * 0.18), "right"),
+            ("CHIẾT KHẤU", int(inner_w * 0.13), "center"),
+        ]
+    elif has_ctkm:
+        col_defs = [
+            ("STT", int(inner_w * 0.06), "center"),
+            ("SẢN PHẨM", int(inner_w * 0.31), "left"),
+            ("HÌNH ẢNH", int(inner_w * 0.17), "center"),
+            ("ĐƠN VỊ/THÙNG", int(inner_w * 0.14), "center"),
+            ("GIÁ NPP KHU VỰC", int(inner_w * 0.17), "right"),
+            ("CTKM", int(inner_w * 0.15), "center"),
+        ]
 
     diff_w = inner_w - sum(c[1] for c in col_defs)
     if diff_w != 0:
         first_title, first_w, first_al = col_defs[1]
-        col_defs[1] = (first_title, max(120, first_w + diff_w), first_al)
+        col_defs[1] = (first_title, max(160, first_w + diff_w), first_al)
 
     img = Image.new("RGB", (W, H), "#FFFFFF")
     d = ImageDraw.Draw(img)
 
-    y = 44
+    y = 58
     base_dir = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
     for lp in ["logo.png", "2.png", os.path.join(base_dir, "logo.png"), os.path.join(base_dir, "2.png")]:
         if os.path.exists(lp):
             try:
                 resample = getattr(Image, "Resampling", Image).LANCZOS
                 lg = Image.open(lp).convert("RGBA")
-                lg.thumbnail((150, 95), resample)
+                lg.thumbnail((200, 128), resample)
                 img.paste(lg, (pad_x, y), lg)
                 break
             except Exception:
                 pass
 
-    def _center_text(y_pos, txt, font_obj, fill_col, bold=False):
+    def _center_text(y_pos, txt, font_obj, fill_col, fake_bold=False, gap_after=14):
         bbox = d.textbbox((0, 0), txt, font=font_obj)
         tw = bbox[2] - bbox[0]
         th = bbox[3] - bbox[1]
         x_pos = (W - tw) // 2
-        if bold:
-            draw_bold(d, (x_pos, y_pos), txt, font_obj, fill_col)
-        else:
-            d.text((x_pos, y_pos), txt, font=font_obj, fill=fill_col)
-        return y_pos + th + 10
+        _draw_text_styled(d, (x_pos, y_pos), txt, font_obj, fill_col, fake_bold=fake_bold)
+        return y_pos + th + gap_after
 
-    y = _center_text(y, safe_str(comp_name), f_comp, "#0F172A", bold=True)
-    y = _center_text(y, safe_str(comp_addr), f_addr, "#0F172A", bold=True)
-    y = _center_text(y, safe_str(comp_hotline), f_addr, "#0F172A", bold=True)
-    y += 10
-    y = _center_text(y, "BẢNG GIÁ", f_title, "#0F172A", bold=True)
+    y = _center_text(y, safe_str(comp_name), f_comp, "#0F172A", fake_bold=(not has_b_comp), gap_after=12)
+    y = _center_text(y, safe_str(comp_addr), f_addr, "#0F172A", fake_bold=(not has_b_addr), gap_after=10)
+    y = _center_text(y, safe_str(comp_hotline), f_addr, "#0F172A", fake_bold=(not has_b_addr), gap_after=22)
+    y = _center_text(y, "BẢNG GIÁ", f_title, "#0F172A", fake_bold=(not has_b_title), gap_after=12)
     eff_sub = f"(bảng giá có hiệu lực từ ngày {effective_date_str}{' đến khi có thay đổi' if until_changed else ''})"
-    y = _center_text(y, eff_sub, f_sub, "#1E293B", bold=False)
+    y = _center_text(y, eff_sub, f_sub, "#1E293B", fake_bold=(not has_bi_sub), gap_after=18)
 
     if customer_label or area_label:
         meta_parts = []
@@ -2043,55 +2148,61 @@ def _render_quotation_pil_page(
             meta_parts.append(f"Kính gửi: {customer_label}")
         if area_label:
             meta_parts.append(f"Khu vực: {area_label}")
-        d.text((pad_x, y + 4), "  |  ".join(meta_parts), font=f_addr, fill="#334155")
-        y += 32
+        _draw_text_styled(d, (pad_x, y), "  |  ".join(meta_parts), f_addr, "#334155", fake_bold=False)
+        y += 40
 
-    y += 8
-    th_h = 54
+    y += 6
+    # Header bảng: nền xanh lá nhạt #EBF5F0, viền xám nhạt #CBD5E1, căn giữa dọc & ngang
+    th_h = 84
     cur_x = pad_x
     for col_title, cw, _ in col_defs:
         d.rectangle([cur_x, y, cur_x + cw, y + th_h], fill="#EBF5F0", outline="#CBD5E1", width=2)
-        lines_h = col_title.split("/") if ("/" in col_title and len(col_title) > 10) else [col_title]
-        if len(lines_h) == 2:
-            b1 = d.textbbox((0, 0), lines_h[0] + "/", font=f_th)
-            b2 = d.textbbox((0, 0), lines_h[1], font=f_th)
-            d.text((cur_x + (cw - (b1[2] - b1[0])) // 2, y + 6), lines_h[0] + "/", font=f_th, fill="#0F172A")
-            d.text((cur_x + (cw - (b2[2] - b2[0])) // 2, y + 28), lines_h[1], font=f_th, fill="#0F172A")
-        else:
-            b1 = d.textbbox((0, 0), col_title, font=f_th)
-            d.text((cur_x + (cw - (b1[2] - b1[0])) // 2, y + (th_h - (b1[3] - b1[1])) // 2 - 2), col_title, font=f_th, fill="#0F172A")
+        h_lines = _wrap_text_lines(d, col_title.replace("/", "/ "), f_th, cw - 16)
+        h_lines = [ln.replace("/ ", "/") for ln in h_lines]
+        tot_hh = _measure_lines_height(d, h_lines, f_th, line_spacing=6)
+        ty = y + (th_h - tot_hh) // 2
+        for hl in h_lines:
+            bb = d.textbbox((0, 0), hl, font=f_th)
+            _draw_text_styled(d, (cur_x + (cw - (bb[2] - bb[0])) // 2, ty), hl, f_th, "#0F172A", fake_bold=(not has_b_th))
+            ty += (bb[3] - bb[1]) + 6
         cur_x += cw
     y += th_h
 
+    # Các dòng sản phẩm: căn giữa dọc chuẩn, ảnh sắc nét 240x240
     for idx_q, it in enumerate(items_data, start=1):
         sp_txt = safe_str(it.get("ten_sp"))
-        sp_col_w = col_defs[1][1] - 20
-        est_lines = max(1, (d.textbbox((0, 0), sp_txt, font=f_cell)[2] // max(1, sp_col_w)) + 1)
-        row_h_px = max(112, est_lines * 28 + 26)
+        sp_col_w = col_defs[1][1] - 32
+        sp_lines = _wrap_text_lines(d, sp_txt, f_cell_b, sp_col_w)
+        sp_h = _measure_lines_height(d, sp_lines, f_cell_b, line_spacing=8)
+        row_h_px = max(168, sp_h + 44)
 
         cur_x = pad_x
-        for c_idx, (col_title, cw, calign) in enumerate(col_defs):
-            d.rectangle([cur_x, y, cur_x + cw, y + row_h_px], fill="#FFFFFF", outline="#CBD5E1", width=1)
+        for col_title, cw, _ in col_defs:
+            d.rectangle([cur_x, y, cur_x + cw, y + row_h_px], fill="#FFFFFF", outline="#CBD5E1", width=2)
             if col_title == "STT":
                 s_v = str(idx_q)
                 bb = d.textbbox((0, 0), s_v, font=f_cell)
                 d.text((cur_x + (cw - (bb[2] - bb[0])) // 2, y + (row_h_px - (bb[3] - bb[1])) // 2 - 2), s_v, font=f_cell, fill="#0F172A")
             elif col_title == "SẢN PHẨM":
-                draw_wrapped_text(d, (cur_x + 12, y + 14), sp_txt, f_cell, "#0F172A", cw - 24, line_spacing=5)
+                ty = y + (row_h_px - sp_h) // 2
+                for sl in sp_lines:
+                    bb = d.textbbox((0, 0), sl, font=f_cell_b)
+                    _draw_text_styled(d, (cur_x + 16, ty), sl, f_cell_b, "#0F172A", fake_bold=(not has_b_cell))
+                    ty += (bb[3] - bb[1]) + 8
             elif col_title == "HÌNH ẢNH":
-                raw_im = get_local_product_pil_image(it.get("ma_sp", ""), size=(160, 160), radius=0)
+                raw_im = get_local_product_pil_image(it.get("ma_sp", ""), size=(240, 240), radius=0)
                 if raw_im is None and it.get("img_url"):
                     try:
                         r_img = requests.get(it["img_url"], timeout=10)
                         if r_img.status_code == 200 and r_img.content:
                             resample = getattr(Image, "Resampling", Image).LANCZOS
                             raw_im = Image.open(io.BytesIO(r_img.content)).convert("RGBA")
-                            raw_im.thumbnail((160, 160), resample)
+                            raw_im.thumbnail((240, 240), resample)
                     except Exception:
                         raw_im = None
                 if raw_im is not None:
-                    max_im_w = cw - 16
-                    max_im_h = row_h_px - 14
+                    max_im_w = cw - 24
+                    max_im_h = row_h_px - 22
                     iw, ih = raw_im.size
                     scale = min(max_im_w / max(1, iw), max_im_h / max(1, ih), 1.0)
                     nw, nh = max(1, int(iw * scale)), max(1, int(ih * scale))
@@ -2103,48 +2214,77 @@ def _render_quotation_pil_page(
                     img.paste(raw_im, (px, py), raw_im)
             elif col_title == "ĐƠN VỊ/THÙNG":
                 u_v = safe_str(it.get("quy_cach")) or safe_str(it.get("dvt")) or "Thùng"
-                bb = d.textbbox((0, 0), u_v, font=f_cell)
-                d.text((cur_x + (cw - (bb[2] - bb[0])) // 2, y + (row_h_px - (bb[3] - bb[1])) // 2 - 2), u_v, font=f_cell, fill="#0F172A")
+                u_lines = _wrap_text_lines(d, u_v, f_cell, cw - 20)
+                uh = _measure_lines_height(d, u_lines, f_cell, line_spacing=6)
+                ty = y + (row_h_px - uh) // 2
+                for ul in u_lines:
+                    bb = d.textbbox((0, 0), ul, font=f_cell)
+                    d.text((cur_x + (cw - (bb[2] - bb[0])) // 2, ty), ul, font=f_cell, fill="#0F172A")
+                    ty += (bb[3] - bb[1]) + 6
             elif col_title == "GIÁ NPP KHU VỰC":
                 p_v = f"{float(it.get('gia_npp', 0) or 0):,.0f}".replace(",", ".")
                 bb = d.textbbox((0, 0), p_v, font=f_price)
-                draw_bold(d, (cur_x + cw - (bb[2] - bb[0]) - 12, y + (row_h_px - (bb[3] - bb[1])) // 2 - 2), p_v, f_price, "#0F172A")
+                _draw_text_styled(
+                    d,
+                    (cur_x + cw - (bb[2] - bb[0]) - 20, y + (row_h_px - (bb[3] - bb[1])) // 2 - 2),
+                    p_v, f_price, "#0F172A", fake_bold=(not has_b_price)
+                )
             elif col_title == "CHIẾT KHẤU":
                 ck_v = safe_str(it.get("chiet_khau")) or "—"
-                bb = d.textbbox((0, 0), ck_v, font=f_cell)
-                draw_bold(d, (cur_x + (cw - (bb[2] - bb[0])) // 2, y + (row_h_px - (bb[3] - bb[1])) // 2 - 2), ck_v, f_cell, "#D92B2B")
+                bb = d.textbbox((0, 0), ck_v, font=f_cell_b)
+                _draw_text_styled(
+                    d,
+                    (cur_x + (cw - (bb[2] - bb[0])) // 2, y + (row_h_px - (bb[3] - bb[1])) // 2 - 2),
+                    ck_v, f_cell_b, "#D92B2B", fake_bold=(not has_b_cell)
+                )
             elif col_title == "CTKM":
                 ct_v = safe_str(it.get("ctkm")) or "—"
-                draw_wrapped_text(d, (cur_x + 8, y + 14), ct_v, f_cell, "#15503F", cw - 16, line_spacing=4)
+                ct_lines = _wrap_text_lines(d, ct_v, f_cell_b, cw - 20)
+                cth = _measure_lines_height(d, ct_lines, f_cell_b, line_spacing=6)
+                ty = y + (row_h_px - cth) // 2
+                for cl in ct_lines:
+                    bb = d.textbbox((0, 0), cl, font=f_cell_b)
+                    _draw_text_styled(d, (cur_x + (cw - (bb[2] - bb[0])) // 2, ty), cl, f_cell_b, "#15503F", fake_bold=(not has_b_cell))
+                    ty += (bb[3] - bb[1]) + 6
             cur_x += cw
         y += row_h_px
 
-    y += 22
+    # Phần chân trang quy trình, điều khoản, STK và lời chúc
+    y += 30
     if safe_str(flow_text):
-        draw_bold(d, (pad_x, y), "Quy trình", f_flow, "#D92B2B")
-        y = draw_wrapped_text(d, (pad_x + 125, y), safe_str(flow_text), f_flow, "#D92B2B", inner_w - 125, line_spacing=5)
+        _draw_text_styled(d, (pad_x, y), "Quy trình", f_flow, "#D92B2B", fake_bold=(not has_b_flow))
+        fl_lines = _wrap_text_lines(d, safe_str(flow_text), f_flow, inner_w - 165)
+        for fl in fl_lines:
+            bb = d.textbbox((0, 0), fl, font=f_flow)
+            _draw_text_styled(d, (pad_x + 165, y), fl, f_flow, "#D92B2B", fake_bold=(not has_b_flow))
+            y += (bb[3] - bb[1]) + 10
         y += 6
-    if safe_str(term1_text):
-        y = draw_wrapped_text(d, (pad_x + 105, y), safe_str(term1_text), f_term, "#0F172A", inner_w - 105, line_spacing=5)
-    if safe_str(term2_text):
-        for _ln2 in str(term2_text).splitlines():
-            if _ln2.strip():
-                y = draw_wrapped_text(d, (pad_x + 105, y), _ln2.strip(), f_term, "#0F172A", inner_w - 105, line_spacing=5)
 
-    y += 14
+    for term_block in [term1_text, term2_text]:
+        if safe_str(term_block):
+            for raw_ln in str(term_block).splitlines():
+                if raw_ln.strip():
+                    t_lines = _wrap_text_lines(d, raw_ln.strip(), f_term, inner_w - 135)
+                    for tl in t_lines:
+                        bb = d.textbbox((0, 0), tl, font=f_term)
+                        _draw_text_styled(d, (pad_x + 135, y), tl, f_term, "#0F172A", fake_bold=(not has_b_term))
+                        y += (bb[3] - bb[1]) + 10
+
+    y += 18
     for b_l in [bank_line1, bank_line2, bank_line3]:
         if safe_str(b_l):
-            d.text((pad_x + 135, y), safe_str(b_l), font=f_bank, fill="#0F172A")
-            y += 28
+            d.text((pad_x + 175, y), safe_str(b_l), font=f_bank, fill="#0F172A")
+            bb = d.textbbox((0, 0), safe_str(b_l), font=f_bank)
+            y += (bb[3] - bb[1]) + 12
 
     if safe_str(wishes_text):
-        y += 16
-        _center_text(y, safe_str(wishes_text), f_wish, "#D92B2B", bold=True)
+        y += 22
+        y = _center_text(y, safe_str(wishes_text), f_wish, "#D92B2B", fake_bold=(not has_b_wish), gap_after=18)
 
     if show_signatures:
         y += 24
-        d.text((pad_x + 120, y), "ĐẠI DIỆN CÔNG TY TNHH VIFEX", font=f_addr, fill="#0F172A")
-        d.text((W - pad_x - 360, y), "ĐẠI DIỆN NHÀ PHÂN PHỐI", font=f_addr, fill="#0F172A")
+        _draw_text_styled(d, (pad_x + 140, y), "ĐẠI DIỆN CÔNG TY TNHH VIFEX", f_addr, "#0F172A", fake_bold=(not has_b_addr))
+        _draw_text_styled(d, (W - pad_x - 460, y), "ĐẠI DIỆN NHÀ PHÂN PHỐI", f_addr, "#0F172A", fake_bold=(not has_b_addr))
 
     return img
 
@@ -2154,7 +2294,7 @@ def generate_quotation_pdf_bytes(
     flow_text="", term1_text="", term2_text="", bank_line1="", bank_line2="", bank_line3="",
     wishes_text="", show_signatures=False
 ):
-    """Xuất PDF báo giá chuẩn A4 (Dọc hoặc Ngang) giống hệt bản xem trước, giữ ảnh sản phẩm sắc nét."""
+    """Xuất PDF báo giá chuẩn A4 (200 DPI) từ đúng 1 nguồn ảnh duy nhất giống hệt bản xem trước."""
     img = _render_quotation_pil_page(
         comp_name, comp_addr, comp_hotline, effective_date_str, until_changed,
         customer_label, area_label, items_data, orientation,
@@ -2162,7 +2302,7 @@ def generate_quotation_pdf_bytes(
         wishes_text, show_signatures
     )
     pdf_out = io.BytesIO()
-    img.save(pdf_out, format="PDF", resolution=150.0)
+    img.save(pdf_out, format="PDF", resolution=200.0)
     return pdf_out.getvalue()
 
 def generate_quotation_excel_bytes(
@@ -3319,11 +3459,19 @@ elif nav in ["Báo giá", "📄 Báo giá"]:
         with st.container(border=True):
             ex1, ex2, ex3 = st.columns([1.4, 1.0, 1.0], vertical_alignment="center")
             ex1.markdown(f"<div style='font-size:13px;font-weight:800;color:#15503F;'>👁️ XEM TRƯỚC ({q_orientation.split()[0]})</div>", unsafe_allow_html=True)
-            pdf_bytes = generate_quotation_pdf_bytes(
+            quote_pil_img = _render_quotation_pil_page(
                 q_comp_name, q_comp_addr, q_comp_hotline, eff_str, q_until_changed,
                 cust_lbl, q_area, quote_items_built, q_orientation,
                 q_flow, q_term1, q_term2, q_bank1, q_bank2, q_bank3, q_wishes, q_show_sig
             )
+            _pdf_buf = io.BytesIO()
+            quote_pil_img.save(_pdf_buf, format="PDF", resolution=200.0)
+            pdf_bytes = _pdf_buf.getvalue()
+
+            _png_buf = io.BytesIO()
+            quote_pil_img.save(_png_buf, format="PNG")
+            preview_png_bytes = _png_buf.getvalue()
+
             xlsx_bytes = generate_quotation_excel_bytes(
                 q_comp_name, q_comp_addr, q_comp_hotline, eff_str, q_until_changed,
                 cust_lbl, q_area, quote_items_built, q_orientation,
@@ -3347,12 +3495,7 @@ elif nav in ["Báo giá", "📄 Báo giá"]:
                 use_container_width=True
             )
 
-            preview_html = build_quotation_html(
-                q_comp_name, q_comp_addr, q_comp_hotline, eff_str, q_until_changed,
-                cust_lbl, q_area, quote_items_built, q_orientation,
-                q_flow, q_term1, q_term2, q_bank1, q_bank2, q_bank3, q_wishes, q_show_sig
-            )
-            st.markdown(preview_html, unsafe_allow_html=True)
+            st.image(preview_png_bytes, use_container_width=True)
 
 
 elif nav in ["Lương Sale", "💰 Lương Sale"]:
