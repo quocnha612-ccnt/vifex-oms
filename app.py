@@ -1944,7 +1944,7 @@ def build_quotation_html(
         f'<div style="color:#D92B2B;font-weight:800;">Quy trình &nbsp;&nbsp; {html_lib.escape(str(flow_text))}</div>'
         f'<div style="margin-left:54px;font-weight:700;color:#0F172A;">'
         f'<div>{html_lib.escape(str(term1_text))}</div>'
-        f'<div>{html_lib.escape(str(term2_text))}</div>'
+        f'<div>{"<br/>".join(html_lib.escape(ln) for ln in str(term2_text).splitlines() if ln.strip())}</div>'
         f'</div>'
         f'<div style="margin-left:68px;margin-top:8px;color:#0F172A;">'
         f'<div>{html_lib.escape(str(bank_line1))}</div>'
@@ -1959,15 +1959,13 @@ def build_quotation_html(
         f'</div>'
     )
     return out_html
-def generate_quotation_pdf_bytes(
+def _render_quotation_pil_page(
     comp_name, comp_addr, comp_hotline, effective_date_str, until_changed,
-    customer_label, area_label, items_data, orientation="A4 Dọc (Portrait)",
-    flow_text="", term1_text="", term2_text="", bank_line1="", bank_line2="", bank_line3="",
-    wishes_text="", show_signatures=False
+    customer_label, area_label, items_data, orientation,
+    flow_text, term1_text, term2_text, bank_line1, bank_line2, bank_line3,
+    wishes_text, show_signatures
 ):
-    """Xuất PDF báo giá chuẩn A4 (Dọc hoặc Ngang) giống hệt bản xem trước, giữ ảnh sản phẩm sắc nét."""
     is_landscape = "Ngang" in orientation
-    # Khổ A4 ở 150 DPI: Dọc 1240x1754 px, Ngang 1754x1240 px (tỷ lệ chuẩn A4 1 : 1.414)
     W, H = (1754, 1240) if is_landscape else (1240, 1754)
     pad_x = 56
     inner_w = W - pad_x * 2
@@ -1999,7 +1997,6 @@ def generate_quotation_pdf_bytes(
     if has_ctkm:
         col_defs.append(("CTKM", int(inner_w * 0.14), "center"))
 
-    # Điều chỉnh tổng độ rộng cột đúng bằng inner_w
     diff_w = inner_w - sum(c[1] for c in col_defs)
     if diff_w != 0:
         first_title, first_w, first_al = col_defs[1]
@@ -2009,7 +2006,6 @@ def generate_quotation_pdf_bytes(
     d = ImageDraw.Draw(img)
 
     y = 44
-    # Logo bên trái header (nếu có)
     base_dir = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
     for lp in ["logo.png", "2.png", os.path.join(base_dir, "logo.png"), os.path.join(base_dir, "2.png")]:
         if os.path.exists(lp):
@@ -2022,7 +2018,6 @@ def generate_quotation_pdf_bytes(
             except Exception:
                 pass
 
-    # Tiêu đề công ty căn giữa
     def _center_text(y_pos, txt, font_obj, fill_col, bold=False):
         bbox = d.textbbox((0, 0), txt, font=font_obj)
         tw = bbox[2] - bbox[0]
@@ -2052,7 +2047,6 @@ def generate_quotation_pdf_bytes(
         y += 32
 
     y += 8
-    # Header bảng: nền xanh lá nhạt #EBF5F0, viền xám nhạt #CBD5E1
     th_h = 54
     cur_x = pad_x
     for col_title, cw, _ in col_defs:
@@ -2069,10 +2063,7 @@ def generate_quotation_pdf_bytes(
         cur_x += cw
     y += th_h
 
-    # Các dòng sản phẩm
     for idx_q, it in enumerate(items_data, start=1):
-        row_h_px = 112
-        # Ước lượng số dòng tên sản phẩm
         sp_txt = safe_str(it.get("ten_sp"))
         sp_col_w = col_defs[1][1] - 20
         est_lines = max(1, (d.textbbox((0, 0), sp_txt, font=f_cell)[2] // max(1, sp_col_w)) + 1)
@@ -2088,7 +2079,6 @@ def generate_quotation_pdf_bytes(
             elif col_title == "SẢN PHẨM":
                 draw_wrapped_text(d, (cur_x + 12, y + 14), sp_txt, f_cell, "#0F172A", cw - 24, line_spacing=5)
             elif col_title == "HÌNH ẢNH":
-                # Lấy ảnh độ phân giải cao (tối đa 160x160 px, giữ tỷ lệ gốc, không nén mờ)
                 raw_im = get_local_product_pil_image(it.get("ma_sp", ""), size=(160, 160), radius=0)
                 if raw_im is None and it.get("img_url"):
                     try:
@@ -2129,15 +2119,17 @@ def generate_quotation_pdf_bytes(
             cur_x += cw
         y += row_h_px
 
-    # Phần chân trang quy trình & điều khoản
     y += 22
-    draw_bold(d, (pad_x, y), "Quy trình", f_flow, "#D92B2B")
-    y = draw_wrapped_text(d, (pad_x + 125, y), safe_str(flow_text), f_flow, "#D92B2B", inner_w - 125, line_spacing=5)
-    y += 6
+    if safe_str(flow_text):
+        draw_bold(d, (pad_x, y), "Quy trình", f_flow, "#D92B2B")
+        y = draw_wrapped_text(d, (pad_x + 125, y), safe_str(flow_text), f_flow, "#D92B2B", inner_w - 125, line_spacing=5)
+        y += 6
     if safe_str(term1_text):
         y = draw_wrapped_text(d, (pad_x + 105, y), safe_str(term1_text), f_term, "#0F172A", inner_w - 105, line_spacing=5)
     if safe_str(term2_text):
-        y = draw_wrapped_text(d, (pad_x + 105, y), safe_str(term2_text), f_term, "#0F172A", inner_w - 105, line_spacing=5)
+        for _ln2 in str(term2_text).splitlines():
+            if _ln2.strip():
+                y = draw_wrapped_text(d, (pad_x + 105, y), _ln2.strip(), f_term, "#0F172A", inner_w - 105, line_spacing=5)
 
     y += 14
     for b_l in [bank_line1, bank_line2, bank_line3]:
@@ -2149,6 +2141,26 @@ def generate_quotation_pdf_bytes(
         y += 16
         _center_text(y, safe_str(wishes_text), f_wish, "#D92B2B", bold=True)
 
+    if show_signatures:
+        y += 24
+        d.text((pad_x + 120, y), "ĐẠI DIỆN CÔNG TY TNHH VIFEX", font=f_addr, fill="#0F172A")
+        d.text((W - pad_x - 360, y), "ĐẠI DIỆN NHÀ PHÂN PHỐI", font=f_addr, fill="#0F172A")
+
+    return img
+
+def generate_quotation_pdf_bytes(
+    comp_name, comp_addr, comp_hotline, effective_date_str, until_changed,
+    customer_label, area_label, items_data, orientation="A4 Dọc (Portrait)",
+    flow_text="", term1_text="", term2_text="", bank_line1="", bank_line2="", bank_line3="",
+    wishes_text="", show_signatures=False
+):
+    """Xuất PDF báo giá chuẩn A4 (Dọc hoặc Ngang) giống hệt bản xem trước, giữ ảnh sản phẩm sắc nét."""
+    img = _render_quotation_pil_page(
+        comp_name, comp_addr, comp_hotline, effective_date_str, until_changed,
+        customer_label, area_label, items_data, orientation,
+        flow_text, term1_text, term2_text, bank_line1, bank_line2, bank_line3,
+        wishes_text, show_signatures
+    )
     pdf_out = io.BytesIO()
     img.save(pdf_out, format="PDF", resolution=150.0)
     return pdf_out.getvalue()
@@ -2270,12 +2282,16 @@ def generate_quotation_excel_bytes(
     ws[f"B{cur_row}"].font = f_red_b
     cur_row += 1
 
-    for t_line in [term1_text, term2_text]:
-        if safe_str(t_line):
-            ws.merge_cells(f"B{cur_row}:{last_col_letter}{cur_row}")
-            ws[f"B{cur_row}"] = t_line
-            ws[f"B{cur_row}"].font = f_cell_b
-            cur_row += 1
+    _all_term_lines = []
+    for _t_src in [term1_text, term2_text]:
+        for _t_sub in str(_t_src or "").splitlines():
+            if _t_sub.strip():
+                _all_term_lines.append(_t_sub.strip())
+    for t_line in _all_term_lines:
+        ws.merge_cells(f"B{cur_row}:{last_col_letter}{cur_row}")
+        ws[f"B{cur_row}"] = t_line
+        ws[f"B{cur_row}"].font = f_cell_b
+        cur_row += 1
 
     cur_row += 1
     for b_line in [bank_line1, bank_line2, bank_line3]:
@@ -3186,13 +3202,13 @@ elif nav in ["Báo giá", "📄 Báo giá"]:
                 q_until_changed = st.checkbox("Đến khi có thay đổi", value=True, key="q_until_chg")
             q_orientation = qi5.selectbox("Khổ giấy xuất", ["A4 Dọc (Portrait)", "A4 Ngang (Landscape)"], key="q_orient")
 
-            with st.expander("🏢 Tùy chỉnh thông tin đầu trang & điều khoản cuối báo giá", expanded=False):
+            with st.expander("🏢 Tùy chỉnh đầu trang, thưởng doanh số & điều khoản cuối báo giá", expanded=True):
                 q_comp_name = st.text_input("Tên công ty", value="CÔNG TY TNHH VIFEX", key="q_comp_name")
                 q_comp_addr = st.text_input("Địa chỉ văn phòng", value="VPHN: IMPERIAL 5 VINHOME SMART CITY NAM TỪ LIÊM HÀ NỘI", key="q_comp_addr")
                 q_comp_hotline = st.text_input("Hotline", value="HOTLINE: 0983940890/0902322922", key="q_comp_hotline")
                 q_flow = st.text_input("Quy trình", value="NPP Lên đơn >>> Vifex Check kho >>> NPP Chuyển khoản >>> Vifex Giao hàng >>> Vifex Hỗ trợ NPP", key="q_flow")
-                q_term1 = st.text_input("Điều khoản 1", value="1  GIÁ ĐÃ BAO GỒM VAT VÀ CHI PHÍ VẬN CHUYỂN ĐẾN CHÀNH XE NPP CHỈ ĐỊNH", key="q_term1")
-                q_term2 = st.text_input("Điều khoản 2", value="2  THƯỞNG THÁNG 1% NPP ĐẠT 150TR, THƯỞNG QUÝ 1%", key="q_term2")
+                q_term1 = st.text_input("Điều khoản 1 (VAT & vận chuyển)", value="1  GIÁ ĐÃ BAO GỒM VAT VÀ CHI PHÍ VẬN CHUYỂN ĐẾN CHÀNH XE NPP CHỈ ĐỊNH", key="q_term1")
+                q_term2 = st.text_area("Thưởng doanh số & chính sách áp dụng (tùy biến tự do)", value="2  THƯỞNG THÁNG 1% NPP ĐẠT 150TR, THƯỞNG QUÝ 1%", height=72, key="q_term2")
                 qb1, qb2, qb3 = st.columns([1.6, 1.2, 1.0])
                 q_bank1 = qb1.text_input("Số tài khoản", value="STK  VIETINBANK 116003017106 CN NAM THĂNG LONG", key="q_bank1")
                 q_bank2 = qb2.text_input("Chủ tài khoản", value="CÔNG TY TNHH VIFEX", key="q_bank2")
