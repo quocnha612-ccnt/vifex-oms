@@ -339,7 +339,7 @@ def get_local_product_image_data_uri(ma_sp):
     return ""
 
 def get_local_product_pil_image(ma_sp, size=(44, 44), radius=6):
-    """Đọc ảnh sản phẩm theo Ma_SP từ thư mục cục bộ hoặc Google Drive để chèn vào phiếu xuất."""
+    """Đọc ảnh sản phẩm theo Ma_SP từ thư mục cục bộ hoặc Google Drive (giữ tỷ lệ gốc, sắc nét)."""
     key = safe_str(ma_sp).upper()
     if not key:
         return None
@@ -357,6 +357,10 @@ def get_local_product_pil_image(ma_sp, size=(44, 44), radius=6):
                     im = Image.open(io.BytesIO(raw_bytes)).convert("RGBA")
         if im is None:
             return None
+        # Nếu kích thước lớn (>= 120px), giữ nguyên tỷ lệ gốc (không cắt méo hoặc nén nhỏ) để in/xuất báo giá sắc nét
+        if size[0] >= 120 or size[1] >= 120:
+            im.thumbnail(size, resample)
+            return im
         im = ImageOps.fit(im, size, method=resample)
         if radius > 0:
             mask = Image.new("L", size, 0)
@@ -1933,211 +1937,193 @@ def generate_quotation_pdf_bytes(
     flow_text="", term1_text="", term2_text="", bank_line1="", bank_line2="", bank_line3="",
     wishes_text="", show_signatures=False
 ):
-    try:
-        from reportlab.lib.pagesizes import A4, landscape
-        from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image as RLImage
-        from reportlab.lib.styles import ParagraphStyle
-        from reportlab.lib import colors
-        from reportlab.pdfbase import pdfmetrics
-        from reportlab.pdfbase.ttfonts import TTFont
+    """Xuất PDF báo giá chuẩn A4 (Dọc hoặc Ngang) giống hệt bản xem trước, giữ ảnh sản phẩm sắc nét."""
+    is_landscape = "Ngang" in orientation
+    # Khổ A4 ở 150 DPI: Dọc 1240x1754 px, Ngang 1754x1240 px (tỷ lệ chuẩn A4 1 : 1.414)
+    W, H = (1754, 1240) if is_landscape else (1240, 1754)
+    pad_x = 56
+    inner_w = W - pad_x * 2
 
-        font_path = None
-        for p in [os.path.join(os.path.dirname(__file__), "fonts", "NotoSans.ttf"), "NotoSans.ttf"]:
-            if os.path.exists(p):
-                font_path = p
-                break
-        font_reg = "Helvetica"
-        if font_path:
+    f_comp = get_font(23)
+    f_addr = get_font(17)
+    f_title = get_font(30)
+    f_sub = get_font(17)
+    f_th = get_font(17)
+    f_cell = get_font(17)
+    f_price = get_font(18)
+    f_flow = get_font(17)
+    f_term = get_font(17)
+    f_bank = get_font(17)
+    f_wish = get_font(21)
+
+    has_ck = any(safe_str(it.get("chiet_khau")) not in ["", "0", "0%", "0đ"] for it in items_data)
+    has_ctkm = any(safe_str(it.get("ctkm")) not in ["", "-"] for it in items_data)
+
+    col_defs = [
+        ("STT", int(inner_w * 0.07), "center"),
+        ("SẢN PHẨM", int(inner_w * 0.31), "left"),
+        ("HÌNH ẢNH", int(inner_w * 0.16), "center"),
+        ("ĐƠN VỊ/THÙNG", int(inner_w * 0.14), "center"),
+        ("GIÁ NPP KHU VỰC", int(inner_w * 0.16), "right"),
+    ]
+    if has_ck:
+        col_defs.append(("CHIẾT KHẤU", int(inner_w * 0.08), "center"))
+    if has_ctkm:
+        col_defs.append(("CTKM", int(inner_w * 0.14), "center"))
+
+    # Điều chỉnh tổng độ rộng cột đúng bằng inner_w
+    diff_w = inner_w - sum(c[1] for c in col_defs)
+    if diff_w != 0:
+        first_title, first_w, first_al = col_defs[1]
+        col_defs[1] = (first_title, max(120, first_w + diff_w), first_al)
+
+    img = Image.new("RGB", (W, H), "#FFFFFF")
+    d = ImageDraw.Draw(img)
+
+    y = 44
+    # Logo bên trái header (nếu có)
+    base_dir = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
+    for lp in ["logo.png", "2.png", os.path.join(base_dir, "logo.png"), os.path.join(base_dir, "2.png")]:
+        if os.path.exists(lp):
             try:
-                pdfmetrics.registerFont(TTFont("NotoSans", font_path))
-                font_reg = "NotoSans"
+                resample = getattr(Image, "Resampling", Image).LANCZOS
+                lg = Image.open(lp).convert("RGBA")
+                lg.thumbnail((150, 95), resample)
+                img.paste(lg, (pad_x, y), lg)
+                break
             except Exception:
                 pass
 
-        is_landscape = "Ngang" in orientation
-        pagesize = landscape(A4) if is_landscape else A4
-        buf = io.BytesIO()
-        doc = SimpleDocTemplate(buf, pagesize=pagesize, leftMargin=24, rightMargin=24, topMargin=22, bottomMargin=22)
-        avail_w = pagesize[0] - 48
-
-        st_center_bold = ParagraphStyle("cb", fontName=font_reg, fontSize=11, leading=14, alignment=1)
-        st_sub = ParagraphStyle("sub", fontName=font_reg, fontSize=9.5, leading=13, alignment=1)
-        st_title = ParagraphStyle("ttl", fontName=font_reg, fontSize=15, leading=19, alignment=1, spaceBefore=4, spaceAfter=2)
-        st_cell = ParagraphStyle("cell", fontName=font_reg, fontSize=9, leading=12, alignment=0)
-        st_cell_c = ParagraphStyle("cellc", fontName=font_reg, fontSize=9, leading=12, alignment=1)
-        st_cell_r = ParagraphStyle("cellr", fontName=font_reg, fontSize=9.5, leading=12, alignment=2)
-        st_th = ParagraphStyle("th", fontName=font_reg, fontSize=9, leading=11.5, alignment=1)
-
-        story = []
-        logo_el = ""
-        base_dir = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
-        for lp in ["logo.png", "2.png", os.path.join(base_dir, "logo.png"), os.path.join(base_dir, "2.png")]:
-            if os.path.exists(lp):
-                try:
-                    logo_el = RLImage(lp, width=72, height=48, kind="proportional")
-                    break
-                except Exception:
-                    pass
-
-        hdr_text = Paragraph(
-            f"<b>{comp_name}</b><br/><b>{comp_addr}</b><br/><b>{comp_hotline}</b>",
-            st_center_bold
-        )
-        hdr_tbl = Table([[logo_el, hdr_text]], colWidths=[85, avail_w - 85])
-        hdr_tbl.setStyle(TableStyle([
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("ALIGN", (0, 0), (0, 0), "LEFT"),
-            ("ALIGN", (1, 0), (1, 0), "CENTER"),
-        ]))
-        story.append(hdr_tbl)
-        story.append(Paragraph("<b>BẢNG GIÁ</b>", st_title))
-        eff_sub = f"<i>(bảng giá có hiệu lực từ ngày {effective_date_str}{' đến khi có thay đổi' if until_changed else ''})</i>"
-        story.append(Paragraph(eff_sub, st_sub))
-
-        if customer_label or area_label:
-            meta_parts = []
-            if customer_label:
-                meta_parts.append(f"Kính gửi: <b>{customer_label}</b>")
-            if area_label:
-                meta_parts.append(f"Khu vực: <b>{area_label}</b>")
-            story.append(Spacer(1, 4))
-            story.append(Paragraph(" &nbsp;|&nbsp; ".join(meta_parts), st_cell))
-        story.append(Spacer(1, 6))
-
-        has_ck = any(safe_str(it.get("chiet_khau")) not in ["", "0", "0%", "0đ"] for it in items_data)
-        has_ctkm = any(safe_str(it.get("ctkm")) not in ["", "-"] for it in items_data)
-
-        headers = [
-            Paragraph("<b>STT</b>", st_th),
-            Paragraph("<b>SẢN PHẨM</b>", st_th),
-            Paragraph("<b>HÌNH ẢNH</b>", st_th),
-            Paragraph("<b>ĐƠN VỊ/<br/>THÙNG</b>", st_th),
-            Paragraph("<b>GIÁ NPP<br/>KHU VỰC</b>", st_th),
-        ]
-        if has_ck:
-            headers.append(Paragraph("<b>CHIẾT<br/>KHẤU</b>", st_th))
-        if has_ctkm:
-            headers.append(Paragraph("<b>CTKM</b>", st_th))
-
-        if has_ck and has_ctkm:
-            ratios = [0.06, 0.28, 0.16, 0.12, 0.14, 0.10, 0.14]
-        elif has_ck or has_ctkm:
-            ratios = [0.07, 0.32, 0.18, 0.13, 0.15, 0.15]
+    # Tiêu đề công ty căn giữa
+    def _center_text(y_pos, txt, font_obj, fill_col, bold=False):
+        bbox = d.textbbox((0, 0), txt, font=font_obj)
+        tw = bbox[2] - bbox[0]
+        th = bbox[3] - bbox[1]
+        x_pos = (W - tw) // 2
+        if bold:
+            draw_bold(d, (x_pos, y_pos), txt, font_obj, fill_col)
         else:
-            ratios = [0.08, 0.36, 0.22, 0.16, 0.18]
-        col_widths = [avail_w * r for r in ratios]
+            d.text((x_pos, y_pos), txt, font=font_obj, fill=fill_col)
+        return y_pos + th + 10
 
-        table_rows = [headers]
-        for idx_q, it in enumerate(items_data, start=1):
-            pil_im = get_local_product_pil_image(it.get("ma_sp", ""), size=(56, 56), radius=4)
-            if pil_im is not None:
-                im_buf = io.BytesIO()
-                pil_im.save(im_buf, format="PNG")
-                im_buf.seek(0)
-                img_cell = RLImage(im_buf, width=52, height=52)
-            else:
-                img_cell = Paragraph("—", st_cell_c)
+    y = _center_text(y, safe_str(comp_name), f_comp, "#0F172A", bold=True)
+    y = _center_text(y, safe_str(comp_addr), f_addr, "#0F172A", bold=True)
+    y = _center_text(y, safe_str(comp_hotline), f_addr, "#0F172A", bold=True)
+    y += 10
+    y = _center_text(y, "BẢNG GIÁ", f_title, "#0F172A", bold=True)
+    eff_sub = f"(bảng giá có hiệu lực từ ngày {effective_date_str}{' đến khi có thay đổi' if until_changed else ''})"
+    y = _center_text(y, eff_sub, f_sub, "#1E293B", bold=False)
 
-            unit_disp = safe_str(it.get("quy_cach")) or safe_str(it.get("dvt")) or "Thùng"
-            price_disp = f"{float(it.get('gia_npp', 0) or 0):,.0f}".replace(",", ".")
-            row = [
-                Paragraph(str(idx_q), st_cell_c),
-                Paragraph(f"<b>{safe_str(it.get('ten_sp'))}</b>", st_cell),
-                img_cell,
-                Paragraph(unit_disp, st_cell_c),
-                Paragraph(f"<b>{price_disp}</b>", st_cell_r),
-            ]
-            if has_ck:
-                row.append(Paragraph(f"<font color='#D92B2B'><b>{safe_str(it.get('chiet_khau')) or '—'}</b></font>", st_cell_c))
-            if has_ctkm:
-                row.append(Paragraph(f"<font color='#15503F'><b>{safe_str(it.get('ctkm')) or '—'}</b></font>", st_cell_c))
-            table_rows.append(row)
+    if customer_label or area_label:
+        meta_parts = []
+        if customer_label:
+            meta_parts.append(f"Kính gửi: {customer_label}")
+        if area_label:
+            meta_parts.append(f"Khu vực: {area_label}")
+        d.text((pad_x, y + 4), "  |  ".join(meta_parts), font=f_addr, fill="#334155")
+        y += 32
 
-        q_tbl = Table(table_rows, colWidths=col_widths, repeatRows=1)
-        q_tbl.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#EBF5F0")),
-            ("GRID", (0, 0), (-1, -1), 0.6, colors.HexColor("#CBD5E1")),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-            ("LEFTPADDING", (0, 0), (-1, -1), 5),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-        ]))
-        story.append(q_tbl)
-        story.append(Spacer(1, 10))
+    y += 8
+    # Header bảng: nền xanh lá nhạt #EBF5F0, viền xám nhạt #CBD5E1
+    th_h = 54
+    cur_x = pad_x
+    for col_title, cw, _ in col_defs:
+        d.rectangle([cur_x, y, cur_x + cw, y + th_h], fill="#EBF5F0", outline="#CBD5E1", width=2)
+        lines_h = col_title.split("/") if ("/" in col_title and len(col_title) > 10) else [col_title]
+        if len(lines_h) == 2:
+            b1 = d.textbbox((0, 0), lines_h[0] + "/", font=f_th)
+            b2 = d.textbbox((0, 0), lines_h[1], font=f_th)
+            d.text((cur_x + (cw - (b1[2] - b1[0])) // 2, y + 6), lines_h[0] + "/", font=f_th, fill="#0F172A")
+            d.text((cur_x + (cw - (b2[2] - b2[0])) // 2, y + 28), lines_h[1], font=f_th, fill="#0F172A")
+        else:
+            b1 = d.textbbox((0, 0), col_title, font=f_th)
+            d.text((cur_x + (cw - (b1[2] - b1[0])) // 2, y + (th_h - (b1[3] - b1[1])) // 2 - 2), col_title, font=f_th, fill="#0F172A")
+        cur_x += cw
+    y += th_h
 
-        st_foot_red = ParagraphStyle("fr", fontName=font_reg, fontSize=9, leading=13, textColor=colors.HexColor("#D92B2B"))
-        st_foot_blk = ParagraphStyle("fb", fontName=font_reg, fontSize=9, leading=13, leftIndent=46)
-        st_foot_bank = ParagraphStyle("fbk", fontName=font_reg, fontSize=9, leading=13, leftIndent=58, spaceBefore=4)
-        st_wish = ParagraphStyle("wsh", fontName=font_reg, fontSize=10.5, leading=14, alignment=1, textColor=colors.HexColor("#D92B2B"), spaceBefore=8)
+    # Các dòng sản phẩm
+    for idx_q, it in enumerate(items_data, start=1):
+        row_h_px = 112
+        # Ước lượng số dòng tên sản phẩm
+        sp_txt = safe_str(it.get("ten_sp"))
+        sp_col_w = col_defs[1][1] - 20
+        est_lines = max(1, (d.textbbox((0, 0), sp_txt, font=f_cell)[2] // max(1, sp_col_w)) + 1)
+        row_h_px = max(112, est_lines * 28 + 26)
 
-        story.append(Paragraph(f"<b>Quy trình &nbsp;&nbsp; {flow_text}</b>", st_foot_red))
-        if term1_text:
-            story.append(Paragraph(f"<b>{term1_text}</b>", st_foot_blk))
-        if term2_text:
-            story.append(Paragraph(f"<b>{term2_text}</b>", st_foot_blk))
-        bank_lines = "<br/>".join([x for x in [bank_line1, bank_line2, bank_line3] if safe_str(x)])
-        if bank_lines:
-            story.append(Paragraph(bank_lines, st_foot_bank))
-        if wishes_text:
-            story.append(Paragraph(f"<b>{wishes_text}</b>", st_wish))
+        cur_x = pad_x
+        for c_idx, (col_title, cw, calign) in enumerate(col_defs):
+            d.rectangle([cur_x, y, cur_x + cw, y + row_h_px], fill="#FFFFFF", outline="#CBD5E1", width=1)
+            if col_title == "STT":
+                s_v = str(idx_q)
+                bb = d.textbbox((0, 0), s_v, font=f_cell)
+                d.text((cur_x + (cw - (bb[2] - bb[0])) // 2, y + (row_h_px - (bb[3] - bb[1])) // 2 - 2), s_v, font=f_cell, fill="#0F172A")
+            elif col_title == "SẢN PHẨM":
+                draw_wrapped_text(d, (cur_x + 12, y + 14), sp_txt, f_cell, "#0F172A", cw - 24, line_spacing=5)
+            elif col_title == "HÌNH ẢNH":
+                # Lấy ảnh độ phân giải cao (tối đa 160x160 px, giữ tỷ lệ gốc, không nén mờ)
+                raw_im = get_local_product_pil_image(it.get("ma_sp", ""), size=(160, 160), radius=0)
+                if raw_im is None and it.get("img_url"):
+                    try:
+                        r_img = requests.get(it["img_url"], timeout=10)
+                        if r_img.status_code == 200 and r_img.content:
+                            resample = getattr(Image, "Resampling", Image).LANCZOS
+                            raw_im = Image.open(io.BytesIO(r_img.content)).convert("RGBA")
+                            raw_im.thumbnail((160, 160), resample)
+                    except Exception:
+                        raw_im = None
+                if raw_im is not None:
+                    max_im_w = cw - 16
+                    max_im_h = row_h_px - 14
+                    iw, ih = raw_im.size
+                    scale = min(max_im_w / max(1, iw), max_im_h / max(1, ih), 1.0)
+                    nw, nh = max(1, int(iw * scale)), max(1, int(ih * scale))
+                    if (nw, nh) != (iw, ih):
+                        resample = getattr(Image, "Resampling", Image).LANCZOS
+                        raw_im = raw_im.resize((nw, nh), resample)
+                    px = cur_x + (cw - nw) // 2
+                    py = y + (row_h_px - nh) // 2
+                    img.paste(raw_im, (px, py), raw_im)
+            elif col_title == "ĐƠN VỊ/THÙNG":
+                u_v = safe_str(it.get("quy_cach")) or safe_str(it.get("dvt")) or "Thùng"
+                bb = d.textbbox((0, 0), u_v, font=f_cell)
+                d.text((cur_x + (cw - (bb[2] - bb[0])) // 2, y + (row_h_px - (bb[3] - bb[1])) // 2 - 2), u_v, font=f_cell, fill="#0F172A")
+            elif col_title == "GIÁ NPP KHU VỰC":
+                p_v = f"{float(it.get('gia_npp', 0) or 0):,.0f}".replace(",", ".")
+                bb = d.textbbox((0, 0), p_v, font=f_price)
+                draw_bold(d, (cur_x + cw - (bb[2] - bb[0]) - 12, y + (row_h_px - (bb[3] - bb[1])) // 2 - 2), p_v, f_price, "#0F172A")
+            elif col_title == "CHIẾT KHẤU":
+                ck_v = safe_str(it.get("chiet_khau")) or "—"
+                bb = d.textbbox((0, 0), ck_v, font=f_cell)
+                draw_bold(d, (cur_x + (cw - (bb[2] - bb[0])) // 2, y + (row_h_px - (bb[3] - bb[1])) // 2 - 2), ck_v, f_cell, "#D92B2B")
+            elif col_title == "CTKM":
+                ct_v = safe_str(it.get("ctkm")) or "—"
+                draw_wrapped_text(d, (cur_x + 8, y + 14), ct_v, f_cell, "#15503F", cw - 16, line_spacing=4)
+            cur_x += cw
+        y += row_h_px
 
-        if show_signatures:
-            story.append(Spacer(1, 14))
-            sig_tbl = Table(
-                [[
-                    Paragraph("<b>ĐẠI DIỆN CÔNG TY TNHH VIFEX</b><br/><i>(Ký và đóng dấu)</i>", st_sub),
-                    Paragraph("<b>ĐẠI DIỆN NHÀ PHÂN PHỐI</b><br/><i>(Ký và ghi rõ họ tên)</i>", st_sub),
-                ]],
-                colWidths=[avail_w * 0.5, avail_w * 0.5]
-            )
-            story.append(sig_tbl)
+    # Phần chân trang quy trình & điều khoản
+    y += 22
+    draw_bold(d, (pad_x, y), "Quy trình", f_flow, "#D92B2B")
+    y = draw_wrapped_text(d, (pad_x + 125, y), safe_str(flow_text), f_flow, "#D92B2B", inner_w - 125, line_spacing=5)
+    y += 6
+    if safe_str(term1_text):
+        y = draw_wrapped_text(d, (pad_x + 105, y), safe_str(term1_text), f_term, "#0F172A", inner_w - 105, line_spacing=5)
+    if safe_str(term2_text):
+        y = draw_wrapped_text(d, (pad_x + 105, y), safe_str(term2_text), f_term, "#0F172A", inner_w - 105, line_spacing=5)
 
-        doc.build(story)
-        return buf.getvalue()
-    except ImportError:
-        # Dự phòng bằng PIL xuất PDF chuẩn A4 nếu môi trường chưa cài reportlab
-        is_landscape = "Ngang" in orientation
-        W, H = (1754, 1240) if is_landscape else (1240, 1754)
-        f_title, f_h, f_n = get_font(34), get_font(22), get_font(19)
-        img = Image.new("RGB", (W, H), "white")
-        d = ImageDraw.Draw(img)
-        y = 48
-        draw_bold(d, (48, y), comp_name, f_h, "black")
-        y = draw_wrapped_text(d, (48, y + 32), f"{comp_addr} | {comp_hotline}", f_n, "#334155", W - 96)
-        y += 12
-        draw_bold(d, (48, y), "BẢNG GIÁ", f_title, GREEN)
-        y += 44
-        eff_sub = f"(bảng giá có hiệu lực từ ngày {effective_date_str}{' đến khi có thay đổi' if until_changed else ''})"
-        d.text((48, y), eff_sub, font=f_n, fill="#475569")
-        y += 38
-        if customer_label or area_label:
-            d.text((48, y), f"Kính gửi: {customer_label or 'Khách hàng'}  |  Khu vực: {area_label or 'Toàn quốc'}", font=f_n, fill="black")
-            y += 36
-        d.rectangle([48, y, W - 48, y + 44], fill="#EBF5F0", outline="#CBD5E1", width=2)
-        d.text((60, y + 10), "STT", font=f_n, fill="black")
-        d.text((150, y + 10), "SẢN PHẨM", font=f_n, fill="black")
-        d.text((W - 440, y + 10), "ĐƠN VỊ/THÙNG", font=f_n, fill="black")
-        d.text((W - 210, y + 10), "GIÁ NPP", font=f_n, fill="black")
-        y += 44
-        for idx_q, it in enumerate(items_data, start=1):
-            row_h_px = 64
-            d.rectangle([48, y, W - 48, y + row_h_px], outline="#CBD5E1", width=1)
-            d.text((60, y + 18), str(idx_q), font=f_n, fill="black")
-            draw_wrapped_text(d, (150, y + 12), safe_str(it.get("ten_sp")), f_n, "black", W - 610, line_spacing=4)
-            unit_disp = safe_str(it.get("quy_cach")) or safe_str(it.get("dvt")) or "Thùng"
-            price_disp = f"{float(it.get('gia_npp', 0) or 0):,.0f}đ".replace(",", ".")
-            d.text((W - 440, y + 18), unit_disp, font=f_n, fill="black")
-            draw_bold(d, (W - 210, y + 18), price_disp, f_n, GREEN)
-            y += row_h_px
-        y += 28
-        draw_bold(d, (48, y), f"Quy trình: {flow_text}", f_n, RED)
-        y = draw_wrapped_text(d, (48, y + 32), f"{term1_text} | {term2_text}", f_n, "black", W - 96)
-        y = draw_wrapped_text(d, (48, y + 10), f"{bank_line1} - {bank_line2} - {bank_line3}", f_n, "black", W - 96)
-        draw_bold(d, (48, y + 20), wishes_text, f_h, RED)
-        pdf_out = io.BytesIO()
-        img.crop((0, 0, W, min(H, y + 120))).save(pdf_out, format="PDF", resolution=150.0)
-        return pdf_out.getvalue()
+    y += 14
+    for b_l in [bank_line1, bank_line2, bank_line3]:
+        if safe_str(b_l):
+            d.text((pad_x + 135, y), safe_str(b_l), font=f_bank, fill="#0F172A")
+            y += 28
+
+    if safe_str(wishes_text):
+        y += 16
+        _center_text(y, safe_str(wishes_text), f_wish, "#D92B2B", bold=True)
+
+    pdf_out = io.BytesIO()
+    img.save(pdf_out, format="PDF", resolution=150.0)
+    return pdf_out.getvalue()
 
 def generate_quotation_excel_bytes(
     comp_name, comp_addr, comp_hotline, effective_date_str, until_changed,
@@ -2236,7 +2222,7 @@ def generate_quotation_excel_bytes(
                 c.alignment = Alignment(horizontal="right", vertical="center")
                 c.number_format = "#,##0"
 
-        pil_im = get_local_product_pil_image(it.get("ma_sp", ""), size=(64, 64), radius=4)
+        pil_im = get_local_product_pil_image(it.get("ma_sp", ""), size=(180, 180), radius=0)
         if pil_im is not None:
             im_buf = io.BytesIO()
             pil_im.save(im_buf, format="PNG")
@@ -2750,7 +2736,20 @@ elif nav == "📦 Đơn hàng":
                 elif not checked and ma_don_row in st.session_state.bulk_selected_orders:
                     st.session_state.bulk_selected_orders.discard(ma_don_row)
                     st.rerun()
-            cl.markdown(f'<div class="order-code-compact">{r["Ma_don"]}</div><div class="order-cust-compact">NPP {ten_npp_disp}</div>', unsafe_allow_html=True)
+            ngay_ld_raw = r.get("Ngay_len_don")
+            if ngay_ld_raw and not pd.isna(ngay_ld_raw):
+                try:
+                    ngay_ld_str = pd.to_datetime(ngay_ld_raw).strftime("%d/%m/%Y")
+                except Exception:
+                    ngay_ld_str = safe_str(ngay_ld_raw)
+            else:
+                ngay_ld_str = ""
+            date_tag_html = f' <span class="badge" style="background:#F1F5F9;color:#334155;margin-left:6px;">📅 {ngay_ld_str}</span>' if ngay_ld_str else ""
+            cl.markdown(
+                f'<div class="order-code-compact">{r["Ma_don"]}{date_tag_html}</div>'
+                f'<div class="order-cust-compact">NPP {ten_npp_disp}</div>',
+                unsafe_allow_html=True
+            )
             cm.markdown(
                 f'<div style="text-align:right;">{order_status_badge_html(r.get("Trang_thai_Don"))} {payment_status_badge_html(r.get("Trang_thai_TT"))}</div>'
                 f'<div class="order-value-compact" style="text-align:right;margin-top:2px;">{money(order_total(r["Ma_don"]))}</div>',
