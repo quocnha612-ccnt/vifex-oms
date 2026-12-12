@@ -1030,7 +1030,7 @@ def banner(title, subtitle=None, highlight_text=None, show_new_btn=False):
         with ch_r:
             with st.container(key="btn_header_new_order"):
                 if st.button("➕ Tạo đơn mới", key="top_cta_new", use_container_width=True):
-                    st.session_state.nav = "➕ Lên đơn"
+                    st.session_state.nav = "Lên đơn"
                     st.rerun()
     else:
         st.markdown(
@@ -1670,14 +1670,22 @@ def order_total(ma_don):
     return _ORDER_TOTAL_MAP.get(str(ma_don).strip(), 0.0)
 
 if "selected_order" not in st.session_state: st.session_state.selected_order = None
-if "nav" not in st.session_state: st.session_state.nav = "🏠 Trang chủ"
+if "nav" not in st.session_state: st.session_state.nav = "Trang chủ"
 if "order_items_count" not in st.session_state: st.session_state.order_items_count = 1
 if "order_form_version" not in st.session_state: st.session_state.order_form_version = 0
 if "home_filter_category" not in st.session_state: st.session_state.home_filter_category = None
 if "home_filter_value" not in st.session_state: st.session_state.home_filter_value = None
 
 NAV_OPTIONS = ["Trang chủ", "Đơn hàng", "Lên đơn", "Báo giá", "Lương Sale", "Dashboard", "Khách hàng"]
-NAV_ICONS = {"Trang chủ": "🏠", "Đơn hàng": "📦", "Lên đơn": "➕", "Báo giá": "📄", "Lương Sale": "💰", "Dashboard": "📊", "Khách hàng": "👥"}
+NAV_SVG_ICONS = {
+    "Trang chủ": '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>',
+    "Đơn hàng": '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M9 9h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>',
+    "Lên đơn": '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>',
+    "Báo giá": '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>',
+    "Lương Sale": '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-.8-1.4-1.2-2.5-1.2-1.4 0-2.5.7-2.5 1.7 0 2.3 5 1.2 5 3.8 0 1.1-1.1 1.9-2.6 1.9-1.2 0-2.1-.5-2.6-1.4"/><path d="M12 6.5v11"/></svg>',
+    "Dashboard": '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg>',
+    "Khách hàng": '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+}
 
 with st.sidebar:
     _logo_b64 = get_logo_base64()
@@ -1689,12 +1697,32 @@ with st.sidebar:
         f'</div>',
         unsafe_allow_html=True
     )
+    st.markdown("""
+    <style>
+    section[data-testid="stSidebar"] div[class*="st-key-sb_item_"] div[data-testid="stHorizontalBlock"] {
+        align-items: center !important;
+        gap: 0px !important;
+    }
+    section[data-testid="stSidebar"] div[class*="st-key-sb_item_"] button {
+        border-radius: 10px !important;
+        padding: 7px 10px !important;
+        justify-content: flex-start !important;
+        font-size: 13.5px !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
     for opt in NAV_OPTIONS:
-        label = f"{NAV_ICONS[opt]}  {opt}"
-        is_active = (st.session_state.nav == f"{NAV_ICONS[opt]} {opt}")
-        if st.button(label, key=f"nav_{opt}", type="primary" if is_active else "secondary", use_container_width=True):
-            st.session_state.nav = f"{NAV_ICONS[opt]} {opt}"
-            st.rerun()
+        legacy_nav_val = f"NAV_PLACEHOLDER {opt}"
+        is_active = (st.session_state.nav in [opt, f"🏠 {opt}", f"📦 {opt}", f"➕ {opt}", f"📄 {opt}", f"💰 {opt}", f"📊 {opt}", f"👥 {opt}"])
+        with st.container(key=f"sb_item_{opt}"):
+            ic_col, btn_col = st.columns([0.16, 0.84], vertical_alignment="center")
+            ic_col.markdown(
+                f'<div style="display:flex;align-items:center;justify-content:center;color:{"#15503F" if is_active else "#334155"};padding-left:4px;">{NAV_SVG_ICONS[opt]}</div>',
+                unsafe_allow_html=True
+            )
+            if btn_col.button(opt, key=f"nav_{opt}", type="primary" if is_active else "secondary", use_container_width=True):
+                st.session_state.nav = opt
+                st.rerun()
     st.markdown("---")
     if st.button("🔄  Làm mới dữ liệu", key="sb_refresh_btn", type="secondary", use_container_width=True):
         refresh()
@@ -2287,7 +2315,7 @@ def generate_quotation_excel_bytes(
     wb.save(out_buf)
     return out_buf.getvalue()
 
-if nav == "🏠 Trang chủ":
+if nav in ["Trang chủ", "🏠 Trang chủ"]:
     if don_hang_df.empty:
         banner("Xin chào, Coco!", subtitle="Chưa có đơn hàng nào trong hệ thống", show_new_btn=True)
         st.info("Chưa có đơn hàng nào.")
@@ -2301,7 +2329,7 @@ if nav == "🏠 Trang chủ":
         with h_top2:
             with st.container(key="btn_header_new_order"):
                 if st.button("➕ Tạo đơn mới", key="top_cta_new", use_container_width=True):
-                    st.session_state.nav = "➕ Lên đơn"
+                    st.session_state.nav = "Lên đơn"
                     st.rerun()
 
         # Thanh bộ lọc 4 cột kiểu SaaS: Chọn Năm | Xem chu kỳ theo | Chọn Tháng/Quý | Khu vực doanh số
@@ -2523,7 +2551,7 @@ if nav == "🏠 Trang chủ":
                 st.session_state["f_ost"] = handoff_ost
                 st.session_state["f_pst"] = handoff_pst
                 st.session_state.selected_order = None
-                st.session_state.nav = "📦 Đơn hàng"
+                st.session_state.nav = "Đơn hàng"
                 st.rerun()
 
             with st.container(border=True):
@@ -2569,7 +2597,7 @@ if nav == "🏠 Trang chủ":
                         if st.button(f"📦 Xem đủ {total_matched_home} đơn ở tab Đơn hàng (lọc sâu & xuất Excel)", key="btn_more_to_orders", use_container_width=True):
                             _jump_to_orders_with_filter()
 
-elif nav == "📦 Đơn hàng":
+elif nav in ["Đơn hàng", "📦 Đơn hàng"]:
     banner("Danh sách đơn hàng")
     time_options = ["Tất cả"]
     if not don_hang_df.empty:
@@ -2587,7 +2615,21 @@ elif nav == "📦 Đơn hàng":
         f1, f2, f3 = st.columns(3)
         search_order_q = f1.text_input("Tìm kiếm đơn hàng", "", placeholder="Nhập mã đơn, tên NPP, ghi chú...", key="f_oq")
         filter_time = f2.selectbox("Khoảng thời gian", time_options, key="f_time")
-        filter_npp = f3.selectbox("Nhà phân phối", list_npp, key="f_npp")
+        npp_multi_opts = sorted([str(x).strip() for x in khach_hang_df["Ten_NPP"].dropna().unique() if str(x).strip()])
+        st.markdown("""
+        <style>
+        div[class*="st-key-f_npp_multi"] div[data-baseweb="tag"] {
+            background-color: #FFFFFF !important;
+            border: 1px solid #CBD5E1 !important;
+            color: #0F172A !important;
+            border-radius: 6px !important;
+        }
+        div[class*="st-key-f_npp_multi"] div[data-baseweb="tag"] span {
+            color: #0F172A !important;
+        }
+        </style>
+        """, unsafe_allow_html=True)
+        filter_npp = f3.multiselect("Nhà phân phối", npp_multi_opts, default=[], placeholder="Tất cả NPP", key="f_npp_multi")
 
         f4, f5, f6 = st.columns(3)
         filter_order_st = f4.multiselect("Tiến độ giao hàng", ORDER_STATUSES, default=[], placeholder="Tất cả tiến độ", key="f_ost")
@@ -2604,8 +2646,9 @@ elif nav == "📦 Đơn hàng":
             view_df = view_df[(v_dates.dt.month == m_v) & (v_dates.dt.year == y_v)]
         elif filter_time.startswith("Năm "):
             view_df = view_df[v_dates.dt.year == int(filter_time.replace("Năm ", "").strip())]
-    if filter_npp != "Tất cả" and not view_df.empty:
-        matching_kh_ids = khach_hang_df[khach_hang_df["Ten_NPP"] == filter_npp]["Ma_KH"].dropna().tolist()
+    if filter_npp and not view_df.empty:
+        selected_npp_list = filter_npp if isinstance(filter_npp, list) else [filter_npp]
+        matching_kh_ids = khach_hang_df[khach_hang_df["Ten_NPP"].isin(selected_npp_list)]["Ma_KH"].dropna().tolist()
         view_df = view_df[view_df["Ma_KH"].isin(matching_kh_ids)]
     if filter_sale_o != "Tất cả" and not view_df.empty and "Ten_NV" in nhan_vien_df.columns:
         s_m = nhan_vien_df[nhan_vien_df["Ten_NV"] == filter_sale_o]
@@ -2724,6 +2767,16 @@ elif nav == "📦 Đơn hàng":
         with st.container(border=True):
             c_chk, cl, cm, cr = st.columns([0.22, 2.15, 1.35, 0.68], vertical_alignment="center")
             with c_chk:
+                st.markdown("""
+                <style>
+                div[class*="st-key-chk_bulk_"] label span[data-testid="stCheckbox"] > div:first-child,
+                div[class*="st-key-btn_bulk_sel_all"] label span[data-testid="stCheckbox"] > div:first-child {
+                    background-color: #FFFFFF !important;
+                    border: 1.5px solid #94A3B8 !important;
+                    border-radius: 4px !important;
+                }
+                </style>
+                """, unsafe_allow_html=True)
                 checked = st.checkbox(
                     "Chọn",
                     value=(ma_don_row in st.session_state.bulk_selected_orders),
@@ -2766,7 +2819,7 @@ elif nav == "📦 Đơn hàng":
         if cm2.button(f"📋 Hiện tất cả ({len(view_df)} đơn)", key="btn_all_orders", use_container_width=True):
             st.session_state.orders_show_limit = len(view_df); st.rerun()
 
-elif nav == "➕ Lên đơn":
+elif nav in ["Lên đơn", "➕ Lên đơn"]:
     banner("Lên đơn hàng")
     v = st.session_state.order_form_version
 
@@ -3084,7 +3137,7 @@ elif nav == "➕ Lên đơn":
         st.session_state.order_form_version += 1
         st.session_state.just_created_order = (ma_don, tot); refresh(); st.rerun()
 
-elif nav == "📄 Báo giá":
+elif nav in ["Báo giá", "📄 Báo giá"]:
     banner("Xuất bảng báo giá", subtitle="Tạo nhanh bảng báo giá chuẩn VIFEX, xem trước trực tiếp và xuất PDF / Excel")
 
     if "quote_row_ids" not in st.session_state:
@@ -3286,7 +3339,7 @@ elif nav == "📄 Báo giá":
             st.markdown(preview_html, unsafe_allow_html=True)
 
 
-elif nav == "💰 Lương Sale":
+elif nav in ["Lương Sale", "💰 Lương Sale"]:
     banner("Doanh số & Lương Sale")
     if nhan_vien_df.empty or merged.empty: st.info("Chưa có đủ dữ liệu để tính lương.")
     else:
@@ -3325,7 +3378,7 @@ elif nav == "💰 Lương Sale":
             by_npp_disp = by_npp.copy(); by_npp_disp["Doanh_thu"] = by_npp_disp["Doanh_thu"].apply(money)
             st.dataframe(by_npp_disp, hide_index=True, use_container_width=True)
 
-elif nav == "📊 Dashboard":
+elif nav in ["Dashboard", "📊 Dashboard"]:
     banner("Tổng quan", highlight_text="Báo cáo & Đối soát kinh doanh")
     if merged.empty:
         st.info("Chưa có dữ liệu đơn hàng để phân tích.")
@@ -3686,7 +3739,7 @@ elif nav == "📊 Dashboard":
         else:
             st.info("Chưa có số liệu nhân viên Sale.")
 
-elif nav == "👥 Khách hàng":
+elif nav in ["Khách hàng", "👥 Khách hàng"]:
     banner("Danh sách khách hàng")
     cols = [c for c in ["Ma_KH", "Ten_NPP", "Sale_phu_trach", "Khu_vuc", "Trang_thai"] if c in khach_hang_df.columns]
     show = khach_hang_df[cols].dropna(subset=["Ten_NPP"]).copy() if "Ten_NPP" in khach_hang_df.columns else khach_hang_df.copy()
